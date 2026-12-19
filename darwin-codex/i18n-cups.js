@@ -3,9 +3,9 @@
   var DATA = {
     "c01_zoo_fence": {
       en: {
-        location: "Predator Enclosure · Open-Air Lion Habitat",
+        location: "Zoo · Big Cat Area",
         tarot: {
-          prophecy: "\"Some barriers come in pairs because the first one only stops common sense.\"",
+          prophecy: "\"Those allowed only to look often take the distance for someone else's fear.\"",
           upright: "Prudent Evasion",
           reversed: "Overflowing Hubris"
         },
@@ -69,9 +69,9 @@
         }
       },
       ja: {
-        location: "猛獣エリア・屋外ライオン放飼場",
+        location: "動物園・猛獣エリア",
         tarot: {
-          prophecy: "「柵が二重にあるのは、最初の一枚が理性しか止められないからだ。」",
+          prophecy: "「遠くから見るだけを許された者は、その距離を他人の臆病と思う。」",
           upright: "慎重な回避",
           reversed: "溢れる慢心"
         },
@@ -137,9 +137,9 @@
     },
     "c02_alligator_swim": {
       en: {
-        location: "Southern Wetlands · Riverside Boardwalk",
+        location: "Southern Wetlands · Riverside",
         tarot: {
-          prophecy: "\"The calmer the mirror, the less it wants you to see what moves beneath.\"",
+          prophecy: "\"When the heat bears down, rules are the first thing people take off.\"",
           upright: "Prudent Evasion",
           reversed: "Murky Reflection"
         },
@@ -203,9 +203,9 @@
         }
       },
       ja: {
-        location: "南部湿地帯・川沿いの木道",
+        location: "南部の湿地・川辺",
         tarot: {
-          prophecy: "「水面が静かなほど、底で動くものを悟られたくないのだ。」",
+          prophecy: "「暑さに負けたとき、人が真っ先に脱ぐのは決まりごとだ。」",
           upright: "慎重な回避",
           reversed: "濁水の虚像"
         },
@@ -271,7 +271,7 @@
     },
     "c03_rattlesnake_selfie": {
       en: {
-        location: "Desert Campsite · Sunset Sand",
+        location: "Desert · Campsite",
         tarot: {
           prophecy: "\"When applause keeps the beat for you, it drowns out a far older rhythm.\"",
           upright: "Prudent Evasion",
@@ -337,7 +337,7 @@
         }
       },
       ja: {
-        location: "砂漠のキャンプ場・夕暮れの砂地",
+        location: "砂漠・キャンプ地",
         tarot: {
           prophecy: "「喝采が拍子をとるとき、別のリズムは聞こえなくなる。」",
           upright: "慎重な回避",
@@ -405,9 +405,9 @@
     },
     "c04_train_chicken": {
       en: {
-        location: "Suburban Crossing · Single-Track Railway",
+        location: "Outskirts · Single Track",
         tarot: {
-          prophecy: "\"Liquor in the cup makes you think the world will yield; steel never swerves.\"",
+          prophecy: "\"Boasts made by the drink must be honored by the sober.\"",
           upright: "Prudent Evasion",
           reversed: "Blind Provocation"
         },
@@ -471,9 +471,9 @@
         }
       },
       ja: {
-        location: "郊外の踏切外・単線線路",
+        location: "郊外・単線の線路",
         tarot: {
-          prophecy: "「杯の酒は世界が道を譲ると錯覚させるが、鋼鉄は決して曲がらない。」",
+          prophecy: "「酒が吐いた大言は、しらふの者が払うことになる。」",
           upright: "慎重な回避",
           reversed: "盲目の挑発"
         },
@@ -539,9 +539,9 @@
     },
     "c05_shallow_dive": {
       en: {
-        location: "Mountain Gorge · Waterfall Pool",
+        location: "Mountain Valley",
         tarot: {
-          prophecy: "\"What the water hides is not always depth; sometimes it only conceals how hard the bottom is.\"",
+          prophecy: "\"Those who travel far for one moment believe the moment owes them something.\"",
           upright: "Prudent Evasion",
           reversed: "Unmeasured Depth"
         },
@@ -605,9 +605,9 @@
         }
       },
       ja: {
-        location: "山間渓谷・滝壺の深淵",
+        location: "山あいの渓谷",
         tarot: {
-          prophecy: "「水色が隠すのは深さとは限らない。ただ硬さを静かに隠しているだけのこともある。」",
+          prophecy: "「一瞬のために遠くまで来た者は、その一瞬に貸しがあると思い込む。」",
           upright: "慎重な回避",
           reversed: "未測の深淵"
         },
@@ -673,9 +673,9 @@
     },
     "c06_balcony_pool": {
       en: {
-        location: "4th-Floor Apartment Balcony · Courtyard Kiddie Pool",
+        location: "Apartment · Fourth-Floor Balcony",
         tarot: {
-          prophecy: "\"The price of treating peril like a childhood game is that gravity refuses to use your scale.\"",
+          prophecy: "\"What the grown most wish to prove is that they never grew up.\"",
           upright: "Prudent Evasion",
           reversed: "Misplaced Nostalgia"
         },
@@ -739,9 +739,9 @@
         }
       },
       ja: {
-        location: "マンション4階ベランダ・中庭のビニールプール",
+        location: "アパート・四階ベランダ",
         tarot: {
-          prophecy: "「危険を子どもの遊びと勘違いした代償は、重力があなたの縮尺に合わせてくれないことだ。」",
+          prophecy: "「大人が何より証明したいのは、まだ大人になっていないことだ。」",
           upright: "慎重な回避",
           reversed: "童心の錯置"
         },
@@ -807,9 +807,9 @@
     },
     "c07_septic_phone": {
       en: {
-        location: "Old Alleyway · Underground Septic Manhole",
+        location: "Old Alley",
         tarot: {
-          prophecy: "\"When you obsess over what fell, you breathe in air that makes you forget how to breathe.\"",
+          prophecy: "\"Only after losing a thing will people bend down for it.\"",
           upright: "Prudent Evasion",
           reversed: "Phantom in the Mist"
         },
@@ -873,9 +873,9 @@
         }
       },
       ja: {
-        location: "古い路地裏・地下浄化槽マンホール",
+        location: "古い路地",
         tarot: {
-          prophecy: "「失ったものに執着するとき、呼吸を忘れさせる空気を吸い込むことになる。」",
+          prophecy: "「人は失ってはじめて、一つのもののために身をかがめる。」",
           upright: "慎重な回避",
           reversed: "霧中の幻影"
         },
@@ -941,9 +941,9 @@
     },
     "c08_antifreeze_drink": {
       en: {
-        location: "Garage Workbench · Plastic Beverage Bottle",
+        location: "Home Garage",
         tarot: {
-          prophecy: "\"The deadliest poison is never bitter; it tastes sweet enough that you hate to set the cup down.\"",
+          prophecy: "\"Weariness is the kindest gatekeeper. It lets everything through.\"",
           upright: "Prudent Evasion",
           reversed: "Deceptive Nectar"
         },
@@ -1007,9 +1007,9 @@
         }
       },
       ja: {
-        location: "ガレージの作業台・ペットボトル飲料",
+        location: "自宅のガレージ",
         tarot: {
-          prophecy: "「最も危険な毒酒は決して苦くない。グラスを置きたくなくなるほど甘いものだ。」",
+          prophecy: "「疲れは最も寛大な門番だ。何でも通してしまう。」",
           upright: "慎重な回避",
           reversed: "偽りの甘露"
         },
@@ -1075,9 +1075,9 @@
     },
     "c09_stop_rolling_car": {
       en: {
-        location: "Apartment Driveway Slope · Concrete Wall",
+        location: "Neighborhood · Sloped Driveway",
         tarot: {
-          prophecy: "\"You think you are guarding what you own, forgetting you stand in the path of something far heavier.\"",
+          prophecy: "\"Those who own too fiercely can't tell who belongs to whom.\"",
           upright: "Prudent Evasion",
           reversed: "Vain Hubris"
         },
@@ -1141,9 +1141,9 @@
         }
       },
       ja: {
-        location: "マンションの坂道車路・コンクリート壁前",
+        location: "住宅地・坂の車道",
         tarot: {
-          prophecy: "「所有物を守っているつもりで、もっと重いものの軌道上に立っていることを忘れている。」",
+          prophecy: "「強く持ちすぎる者は、どちらがどちらのものか分からなくなる。」",
           upright: "慎重な回避",
           reversed: "虚妄の自負"
         },
@@ -1209,9 +1209,9 @@
     },
     "c10_typhoon_wave": {
       en: {
-        location: "East Coast Breakwater · Tetrapod Crest",
+        location: "East Coast · Breakwater",
         tarot: {
-          prophecy: "\"Raise a cup where the surges meet, and the sea never saves you a seat.\"",
+          prophecy: "\"Those who would take grandeur home never feel they stand close enough.\"",
           upright: "Prudent Evasion",
           reversed: "Overflowing Surge"
         },
@@ -1275,9 +1275,9 @@
         }
       },
       ja: {
-        location: "東海岸の防波堤・消波ブロック頂上",
+        location: "東海岸・防波堤",
         tarot: {
-          prophecy: "「群れる波が集う場所で杯を掲げても、海は誰の席も空けてはおかない。」",
+          prophecy: "「壮観を持ち帰りたい者は、いつも近さが足りないと嘆く。」",
           upright: "慎重な回避",
           reversed: "満溢と決壊"
         },
@@ -1343,9 +1343,9 @@
     },
     "c11_glacier_crevasse": {
       en: {
-        location: "Alpine Icefield · Glacier Crevasse Snow Bridge",
+        location: "High Mountain Icefield",
         tarot: {
-          prophecy: "\"Beneath the calmest white snow often lies a blue deep enough to swallow echoes.\"",
+          prophecy: "\"If the distance looks short, the heart has likely gone ahead.\"",
           upright: "Prudent Evasion",
           reversed: "Naive Trust"
         },
@@ -1409,9 +1409,9 @@
         }
       },
       ja: {
-        location: "高山氷原・氷河クレバスの雪橋",
+        location: "高山の氷原",
         tarot: {
-          prophecy: "「最も穏やかな白雪の下には、反響さえ飲み込む青が隠れていることが多い。」",
+          prophecy: "「遠くが近く見えるなら、心がもう先に着いているのだ。」",
           upright: "慎重な回避",
           reversed: "無垢な誤信"
         },
@@ -1477,9 +1477,9 @@
     },
     "c12_bison_selfie": {
       en: {
-        location: "National Park · Prairie Roadside",
+        location: "National Park · Grassland",
         tarot: {
-          prophecy: "\"Those who treat a wild beast as a backdrop forget that the backdrop can sprint.\"",
+          prophecy: "\"Those in a hurry to prove they were here were seldom really here.\"",
           upright: "Prudent Evasion",
           reversed: "Romantic Charge"
         },
@@ -1543,9 +1543,9 @@
         }
       },
       ja: {
-        location: "国立公園・草原の路肩",
+        location: "国立公園・草原",
         tarot: {
-          prophecy: "「野獣を背景パネル扱いする者は、背景のほうも全力で走れることを忘れている。」",
+          prophecy: "「来た証を急ぐ者は、本当にはそこに来ていない。」",
           upright: "慎重な回避",
           reversed: "無謀な突進"
         },
@@ -1611,9 +1611,9 @@
     },
     "c13_winter_river_bet": {
       en: {
-        location: "Northern Town · Sub-Zero Frozen Riverbank",
+        location: "Northern Town · Riverbank",
         tarot: {
-          prophecy: "\"When the cup holds ice water, warm promises turn into frozen silence.\"",
+          prophecy: "\"Once pride is on the table, no one remembers what the bet was.\"",
           upright: "Prudent Evasion",
           reversed: "Swallowed by Frost"
         },
@@ -1677,9 +1677,9 @@
         }
       },
       ja: {
-        location: "北国の町・氷点下の結氷川岸",
+        location: "北の町・川岸",
         tarot: {
-          prophecy: "「杯に満たされたのが氷水なら、優しい約束も凍りついた沈黙に変わるだけだ。」",
+          prophecy: "「面子が卓に載れば、何を賭けたのかは誰も覚えていない。」",
           upright: "慎重な回避",
           reversed: "寒淵の呑込"
         },
@@ -1745,9 +1745,9 @@
     },
     "c15_scuba_tree": {
       en: {
-        location: "California Lake · Over Charred Pine Canopy",
+        location: "California Lake",
         tarot: {
-          prophecy: "\"When fire borrows strength from water, even a visitor in the deep may be lifted to the clouds.\"",
+          prophecy: "\"Those who seek peace alone assume that peace is waiting for them.\"",
           upright: "Prudent Evasion",
           reversed: "Absurd Deluge"
         },
@@ -1811,9 +1811,9 @@
         }
       },
       ja: {
-        location: "カリフォルニアの湖・焼け焦げた松林の上空",
+        location: "カリフォルニアの湖",
         tarot: {
-          prophecy: "「火が水から力を借りるとき、深淵の客さえ雲の上へ連れ去られることがある。」",
+          prophecy: "「独り静けさを求める者は、静けさも己を待っていると思う。」",
           upright: "慎重な回避",
           reversed: "荒唐無稽な水禍"
         },

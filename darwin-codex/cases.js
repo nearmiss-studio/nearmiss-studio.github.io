@@ -754,7 +754,7 @@ const CASES = [
     tarot: {
       roman: "XIV",
       name: "節制",
-      prophecy: "「暗夜裡的一縷微光，有時比漆黑更難節制。」",
+      prophecy: "「離家越近，人越肯原諒自己的隨意。」",
       upright: "知止得免",
       reversed: "火氣失衡",
     },
@@ -850,7 +850,7 @@ const CASES = [
     tarot: {
       roman: "XVI",
       name: "高塔",
-      prophecy: "「掌聲正盛的高處，微小的裂紋正悄然甦醒。」",
+      prophecy: "「說過太多次的真話，連說的人都不再聽了。」",
       upright: "借力試探",
       reversed: "盲信崩落",
     },
@@ -927,7 +927,7 @@ const CASES = [
     tarot: {
       roman: "0",
       name: "愚者",
-      prophecy: "「隨風浮升的念頭，總在雲霧之間忘了歸途。」",
+      prophecy: "「年少時許下的願，最不懂得挑選長大後的時機。」",
       upright: "地上暢飲",
       reversed: "魯莽失控",
     },
@@ -1108,7 +1108,7 @@ const CASES = [
     tarot: {
       roman: "XIX",
       name: "太陽",
-      prophecy: "「在無遮的熾陽下，驚擾沉睡巨影者必承其重。」",
+      prophecy: "「無人看管的自由，最容易被當成本領。」",
       upright: "轉向他靶",
       reversed: "挑釁反噬",
     },
@@ -1185,7 +1185,7 @@ const CASES = [
     tarot: {
       roman: "VII",
       name: "戰車",
-      prophecy: "「急於驅車前行之際，腳下的支點已悄然失衡。」",
+      prophecy: "「對自己手藝最有把握的，常是還沒出過錯的人。」",
       upright: "穩固行事",
       reversed: "貪省傾覆",
     },
@@ -1269,7 +1269,7 @@ const CASES = [
     tarot: {
       roman: "IX",
       name: "隱者",
-      prophecy: "「寄往遠方的暗影，終將循著微末的缺口歸來。」",
+      prophecy: "「算盡大局的人，總敗在不屑細算的地方。」",
       upright: "延後拆封",
       reversed: "自食其果",
     },

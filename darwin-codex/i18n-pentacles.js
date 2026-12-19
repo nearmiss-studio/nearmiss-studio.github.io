@@ -3,9 +3,9 @@
   var DATA = {
     "p01_copper_theft": {
       en: {
-        location: "Suburban Wasteland · Mid-Section of a High-Voltage Pylon",
+        location: "Open Country Outside Town",
         tarot: {
-          prophecy: "\"Before reaching for the metallic fruit up high, listen to see if the night wind is humming with current.\"",
+          prophecy: "\"Wealth left unguarded is really standing guard over the heart.\"",
           upright: "Prudent Survival",
           reversed: "Greedy Electroshock"
         },
@@ -63,9 +63,9 @@
         }
       },
       ja: {
-        location: "郊外の荒野・高圧鉄塔の中腹",
+        location: "郊外の荒れ地",
         tarot: {
-          prophecy: "「高みの金属の果実へ手を伸ばす前に、夜風に電流の囁きが混じっていないか耳を澄ませよ。」",
+          prophecy: "「見張りのいない富は、実は人の心を見張っている。」",
           upright: "慎重回避",
           reversed: "強欲感電"
         },
@@ -125,9 +125,9 @@
     },
     "p02_atm_drag": {
       en: {
-        location: "Late-Night Corner · Asphalt Outside a Convenience Store",
+        location: "Late-Night Corner · Convenience Store",
         tarot: {
-          prophecy: "\"Whoever sprints while dragging heavy greed will eventually be overtaken by the weight behind them on the turn.\"",
+          prophecy: "\"The longer the plan, the harder it is to admit something is missing.\"",
           upright: "Prudent Survival",
           reversed: "Runaway Pendulum"
         },
@@ -185,9 +185,9 @@
         }
       },
       ja: {
-        location: "深夜の街角・コンビニ前のアスファルト",
+        location: "深夜の街角・コンビニ",
         tarot: {
-          prophecy: "「重い欲を引きずって走る者は、曲がり角で必ず後ろの重みに追いつかれる。」",
+          prophecy: "「長く練った計画ほど、抜けがあるとは認めたくない。」",
           upright: "慎重回避",
           reversed: "暴走鉄球"
         },
@@ -247,9 +247,9 @@
     },
     "p03_vacuum_gas": {
       en: {
-        location: "Apartment Carport · Late-Night Parking Bay",
+        location: "Apartment · Carport",
         tarot: {
-          prophecy: "\"Putting wind and fire inside the same sealed canister only takes a blink of a spin.\"",
+          prophecy: "\"Cheapness and shortcuts are old friends. Invite one, and the other shows up.\"",
           upright: "Prudent Survival",
           reversed: "Motor Spark Ignition"
         },
@@ -307,9 +307,9 @@
         }
       },
       ja: {
-        location: "集合住宅のカーポート・深夜の駐車スペース",
+        location: "アパート・駐車場",
         tarot: {
-          prophecy: "「風と火を同じ密閉容器に閉じ込めれば、ほんの一瞬の回転で事足りる。」",
+          prophecy: "「安さと近道は古い友。片方を招けば、もう片方も勝手に来る。」",
           upright: "慎重回避",
           reversed: "火花引火"
         },
@@ -369,9 +369,9 @@
     },
     "p04_car_jack": {
       en: {
-        location: "Home Driveway · Slightly Sloped Pavement",
+        location: "Home · Driveway",
         tarot: {
-          prophecy: "\"When you entrust your life to a single pivot, every tiny wobble is your final warning.\"",
+          prophecy: "\"Luck that has worked a few times likes to call itself experience.\"",
           upright: "Prudent Survival",
           reversed: "Single-Arm Support"
         },
@@ -429,9 +429,9 @@
         }
       },
       ja: {
-        location: "自宅の車庫前・わずかに傾斜した路面",
+        location: "自宅・車道",
         tarot: {
-          prophecy: "「たった一つの支点に命を預けるとき、どれほど微かな揺れも最後の警告となる。」",
+          prophecy: "「何度か続いた幸運は、経験と名乗りたがる。」",
           upright: "慎重回避",
           reversed: "一本足支え"
         },
@@ -491,9 +491,9 @@
     },
     "p05_train_roof_fare": {
       en: {
-        location: "Intercity Rail Freight Yard · Electrified Train Roof",
+        location: "Intercity Railway · Freight Yard",
         tarot: {
-          prophecy: "\"The invisible wires above your head are far less forgiving than the ticket gates on the platform.\"",
+          prophecy: "\"The price we refuse to pay, fate quietly puts on our tab.\"",
           upright: "Prudent Survival",
           reversed: "Invisible Sky Net"
         },
@@ -551,9 +551,9 @@
         }
       },
       ja: {
-        location: "都市間鉄道の貨物駅・電化区間の列車屋根",
+        location: "都市間鉄道・貨物駅",
         tarot: {
-          prophecy: "「頭上の見えざる電線は、ホームの改札機よりもずっと容赦がない。」",
+          prophecy: "「払い惜しんだ代価は、運命がそっと帳面につけておく。」",
           upright: "慎重回避",
           reversed: "無形の電網"
         },
@@ -613,9 +613,9 @@
     },
     "p06_chimney_burglar": {
       en: {
-        location: "Diner Rooftop · Metal Kitchen Exhaust Flue",
+        location: "American Diner · Rooftop",
         tarot: {
-          prophecy: "\"Those who only think about sliding down often forget whether they can climb back up.\"",
+          prophecy: "\"An empty house is the best host. It makes every intruder feel at home.\"",
           upright: "Prudent Survival",
           reversed: "Narrow Gate Lockout"
         },
@@ -673,9 +673,9 @@
         }
       },
       ja: {
-        location: "アメリカンダイナーの屋上・金属製排気ダクト",
+        location: "アメリカンダイナー・屋上",
         tarot: {
-          prophecy: "「下へ滑り降りることだけを考える者は、上へ這い戻れるかを忘れがちだ。」",
+          prophecy: "「無人の家ほど客あしらいがよい。忍び込む者を主人の気にさせる。」",
           upright: "慎重回避",
           reversed: "狭門自縛"
         },
@@ -735,9 +735,9 @@
     },
     "p07_roof_sofa": {
       en: {
-        location: "Expressway On-Ramp · Sedan Roof",
+        location: "Expressway · On-Ramp",
         tarot: {
-          prophecy: "\"Anyone who mounts a sail on their car roof soon learns just how gusty the highway is.\"",
+          prophecy: "\"The shorter the road, the fewer who prepare for it.\"",
           upright: "Prudent Survival",
           reversed: "Penny-Wise Airlift"
         },
@@ -801,9 +801,9 @@
         }
       },
       ja: {
-        location: "バイパスのランプウェイ・乗用車のルーフ",
+        location: "高速道路・進入路",
         tarot: {
-          prophecy: "「車の屋根に帆を張る者は、道路にどれほど突風が吹いているかを思い知ることになる。」",
+          prophecy: "「短い道ほど、備えをする者は少ない。」",
           upright: "慎重回避",
           reversed: "小銭の代償"
         },
@@ -869,9 +869,9 @@
     },
     "p08_scrap_boat": {
       en: {
-        location: "Old Harbor Canal · Unpowered Aluminum Dinghy",
+        location: "Old Harbor Channel",
         tarot: {
-          prophecy: "\"Water never cares how much the treasure on your back is worth—it only counts the weight.\"",
+          prophecy: "\"What good luck loves to test is when you will say 'enough.'\"",
           upright: "Prudent Survival",
           reversed: "Overloaded Hull"
         },
@@ -929,9 +929,9 @@
         }
       },
       ja: {
-        location: "旧港の運河・無動力の小型アルミボート",
+        location: "旧港の水路",
         tarot: {
-          prophecy: "「水は背負った宝の値段など気にしない。ただ重さだけを正確に計算する。」",
+          prophecy: "「幸運が試したがるのは、人がいつ『十分だ』と言えるかである。」",
           upright: "慎重回避",
           reversed: "過積載沈没"
         },
@@ -991,9 +991,9 @@
     },
     "p10_tank_valve": {
       en: {
-        location: "Abandoned Chemical Plant · Outdoor Old Storage Tank",
+        location: "Abandoned Chemical Plant",
         tarot: {
-          prophecy: "\"The brightest piece of metal in an abandoned yard is often guarding a sleeping breath.\"",
+          prophecy: "\"'We've come this far' has made the choice for so many.\"",
           upright: "Prudent Survival",
           reversed: "Sealed Poison"
         },
@@ -1051,9 +1051,9 @@
         }
       },
       ja: {
-        location: "廃業した化学工場・屋外の老朽貯蔵タンク",
+        location: "廃化学工場",
         tarot: {
-          prophecy: "「荒れ果てた庭で最も輝く金属は、しばしば眠れる毒息の番人である。」",
+          prophecy: "「『せっかく来たのだから』が、どれほどの人の代わりに決めてきたことか。」",
           upright: "慎重回避",
           reversed: "封じられた毒"
         },
@@ -1113,9 +1113,9 @@
     },
     "p11_gas_bag": {
       en: {
-        location: "Self-Serve Gas Station · Pre-Hike Bargain Night",
+        location: "Self-Service Gas Station",
         tarot: {
-          prophecy: "\"Whoever packs fire into thin plastic just to shave a few cents won't survive a single bump.\"",
+          prophecy: "\"Those who wait too long for a bargain want the waiting paid back too.\"",
           upright: "Prudent Survival",
           reversed: "Flame in a Grocery Bag"
         },
@@ -1173,9 +1173,9 @@
         }
       },
       ja: {
-        location: "セルフガソリンスタンド・値上げ前夜の駆け込み給油",
+        location: "セルフ給油所",
         tarot: {
-          prophecy: "「わずかな差額のために薄袋へ火を詰める者は、車の揺れすら耐えられない。」",
+          prophecy: "「わずかな得のために待ちすぎた者は、待った分まで取り返したがる。」",
           upright: "慎重回避",
           reversed: "薄袋の火種"
         },
@@ -1235,9 +1235,9 @@
     },
     "p13_train_jump_fare": {
       en: {
-        location: "Suburban Express Train · Manual Emergency Door",
+        location: "Suburbs · Commuter Train",
         tarot: {
-          prophecy: "\"Whoever refuses to pay the station for a ticket often ends up paying the gravel bed with every bone.\"",
+          prophecy: "\"A debt once dodged teaches you to dodge again.\"",
           upright: "Prudent Survival",
           reversed: "Hasty Bailout"
         },
@@ -1295,9 +1295,9 @@
         }
       },
       ja: {
-        location: "郊外快速列車の車内・手動非常ドア",
+        location: "郊外・快速列車",
         tarot: {
-          prophecy: "「駅へ切符代を払いたがらない者は、結局は全身の骨で砕石に支払うことになる。」",
+          prophecy: "「一度逃れた勘定は、もう一度逃れることを教える。」",
           upright: "慎重回避",
           reversed: "無謀飛び降り"
         },
@@ -1357,9 +1357,9 @@
     },
     "p14_tide_park": {
       en: {
-        location: "Coastal Bay Beach · Low-Tide Intertidal Flat",
+        location: "Bay · Beach",
         tarot: {
-          prophecy: "\"Twice a day the ocean reclaims the land it lends, and it never sends a courtesy reminder.\"",
+          prophecy: "\"The pride of saving a little is always worth more than the little saved.\"",
           upright: "Prudent Survival",
           reversed: "Tide-Blind Greed"
         },
@@ -1417,9 +1417,9 @@
         }
       },
       ja: {
-        location: "湾岸の砂浜・干潮時の潮間帯",
+        location: "湾・砂浜",
         tarot: {
-          prophecy: "「海は貸し出した土地を毎日二度取り戻す。事前の督促状など一度も送らずに。」",
+          prophecy: "「小銭を浮かせた得意は、いつもその小銭より高くつく。」",
           upright: "慎重回避",
           reversed: "潮忘れの欲"
         },
@@ -1479,9 +1479,9 @@
     },
     "p16_safe_bed": {
       en: {
-        location: "Residential Bedroom · Queen Spring Mattress",
+        location: "House · Bedroom",
         tarot: {
-          prophecy: "\"Carrying an unknown iron box into the softest nest, only to wake it with white-hot teeth.\"",
+          prophecy: "\"The tighter a thing is locked, the more we believe it is worth it.\"",
           upright: "Prudent Survival",
           reversed: "Pillow-Side Treasure Hunt"
         },
@@ -1539,9 +1539,9 @@
         }
       },
       ja: {
-        location: "民家の寝室・ダブルサイズのスプリングマットレス",
+        location: "民家・寝室",
         tarot: {
-          prophecy: "「正体不明の鉄箱を最も柔らかな巣穴へ運び込み、最も灼熱の歯車で目覚めさせる。」",
+          prophecy: "「固く閉ざされたものほど、人はその値打ちを信じてしまう。」",
           upright: "慎重回避",
           reversed: "枕元の宝探し"
         },
@@ -1601,9 +1601,9 @@
     },
     "p19_drill_shell": {
       en: {
-        location: "Eastern European Farmyard · Bench Vise",
+        location: "Eastern Europe · Farmyard",
         tarot: {
-          prophecy: "\"Some ironware sleeping in the soil for decades welcomes a drill bit even less than gold coins do.\"",
+          prophecy: "\"Those who wait all their lives for luck see it in everything.\"",
           upright: "Prudent Survival",
           reversed: "Plowed-Up Thunder"
         },
@@ -1661,9 +1661,9 @@
         }
       },
       ja: {
-        location: "東欧の農家の庭先・万力付き作業台",
+        location: "東欧・農家の庭",
         tarot: {
-          prophecy: "「土の中で数十年眠り続けた鉄器の中には、金貨以上にドリルの挨拶を嫌うものがある。」",
+          prophecy: "「一生幸運を待ち続けた者には、何を見ても幸運に見える。」",
           upright: "慎重回避",
           reversed: "耕起の雷鳴"
         },
