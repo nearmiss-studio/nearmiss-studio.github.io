@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>昭和遊技場 — 昭和レトロ彈珠台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700&family=Noto+Sans+TC:wght@500;700&family=Noto+Serif+SC:wght@700;900&family=Noto+Serif+TC:wght@700;900&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=184" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <link rel="canonical" href="https://nearmiss-studio.github.io/showa-parlor/" />
+  <meta name="description" content="改裝釘子與零件，把彈珠送進中央大當，還清每一波帳單。瀏覽器直接玩。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="昭和遊技場" />
+  <meta property="og:description" content="改裝釘子與零件，把彈珠送進中央大當，還清每一波帳單。瀏覽器直接玩。" />
+  <meta property="og:url" content="https://nearmiss-studio.github.io/showa-parlor/" />
+  <meta property="og:image" content="https://nearmiss-studio.github.io/shared/og/showa-parlor.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../shared/og/showa-parlor-icon.png" />
+  <style>a[href="../index.html"] { display: none !important; }</style>
+</head>
+<body>
+  <div class="parlor-stage">
+    <aside id="sidePanelLeft" class="side-panel"></aside>
+    <div class="parlor-bg">
+    <div class="top-nav-strip">
+      <a href="../index.html" class="strip-back">‹ 返回大廳</a>
+      <div class="strip-right">
+        <button id="openGuideBtn" class="strip-audio-btn" type="button">？</button>
+        <button id="settingsBtn" class="strip-audio-btn" type="button">設定</button>
+        <span id="stripMark" class="strip-mark hidden">昭和遊技場</span>
+      </div>
+    </div>
+
+    <div class="cabinet" id="cabinetShell">
+      <span class="corner-bracket tl"></span>
+      <span class="corner-bracket tr"></span>
+      <span class="corner-bracket bl"></span>
+      <span class="corner-bracket br"></span>
+
+      <!-- 主頁：昭和番付台帳 -->
+      <section id="hubView" class="hub-view">
+        <canvas id="hubBackdropCv" class="hub-backdrop-cv" width="430" height="580"></canvas>
+        <header class="signboard">
+          <div class="sign-bulbs" aria-hidden="true">
+            <span class="s-bulb"></span><span class="s-bulb"></span><span class="s-bulb"></span><span class="s-bulb"></span><span class="s-bulb"></span>
+            <span class="s-bulb"></span><span class="s-bulb"></span><span class="s-bulb"></span><span class="s-bulb"></span><span class="s-bulb"></span>
+          </div>
+          <div class="signboard-inner">
+            <div class="sign-title-col">
+              <h1>昭和遊技場</h1>
+              <span class="sign-sub">SHOWA PARLOR</span>
+              <button id="editNameBtn" class="inline-tag-btn sign-name-btn" type="button"><strong id="hubPlayerName">昭和打珠師</strong></button>
+            </div>
+            <button id="signVinylBtn" class="sign-vinyl-btn" type="button" title="點擊更換昭和黑膠曲目">
+              <span class="sign-vinyl-disc-wrap">
+                <canvas id="signVinylCv" width="56" height="56"></canvas>
+                <span class="sign-vinyl-arm" aria-hidden="true"></span>
+              </span>
+              <span id="signVinylTag" class="sign-vinyl-tag">換曲</span>
+            </button>
+            <div class="purse-col">
+            <div class="ingot-box" title="持有金錠">
+              <canvas id="ingotIcon" width="32" height="22"></canvas>
+              <div class="ingot-nums">
+                <small>金錠</small>
+                <strong id="hubGems">120</strong>
+              </div><span id="ingotPlus" class="koban-plus hidden" aria-hidden="true">＋</span>
+            </div>
+            <div id="kobanBox" class="ingot-box koban-box hidden" title="持有御用金，點一下換金錠">
+              <canvas id="kobanIcon" width="32" height="44"></canvas>
+              <div class="ingot-nums">
+                <small>御用金</small>
+                <strong id="hubKoban">0</strong>
+              </div><span class="koban-plus" aria-hidden="true">＋</span>
+            </div>
+            </div>
+            <div class="sign-keys">
+              <button id="hubGuideBtn" class="sign-key" type="button">？</button>
+              <button id="hubSettingsBtn" class="sign-key" type="button">設定</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- 舊名札列：名札移到招牌、手習移到頂列、名物改由店面名物格進入；元素留著給程式更新文字 -->
+        <div class="loadout-bar hidden" aria-hidden="true">
+          <span class="loadout-mid">珠：<strong id="hubEquippedMarble">開元方孔錢</strong></span>
+          <button id="hubKeepsakeBtn" class="inline-tag-btn keepsake-pill" type="button" tabindex="-1">名物 0/9</button>
+        </div>
+
+        <main id="hubContent" class="hub-content"></main>
+
+        <!-- 主分頁：放在最下面，拇指好按 -->
+        <nav class="brass-tabs bottom-tabs">
+          <button class="b-tab active" data-tab="stages">關卡番付</button>
+          <button class="b-tab" data-tab="codex">手帖懸賞</button>
+          <button class="b-tab" data-tab="story">劇情</button>
+          <button class="b-tab" data-tab="shop">商店</button>
+          <button class="b-tab" data-tab="rank">排行榜</button>
+        </nav>
+      </section>
+
+      <!-- 實戰：昭和彈珠台（單屏無捲軸） -->
+      <section id="gameView" class="game-view hidden">
+        <header class="mech-hud">
+          <button id="backToHubBtn" class="brass-key">番付</button>
+          <div class="odo-panel">
+            <div class="odo-row-top">
+              <span id="stageShortTitle">壹 · 博多屋台陣</span>
+              <span id="waveVal">第 1/3 波</span>
+            </div>
+            <div class="odo-drums-row">
+              <span class="odo-tag">收</span>
+              <div id="cashDrums" class="drum-group"></div>
+              <span class="odo-slash">/</span>
+              <span class="odo-tag bill">標</span>
+              <div id="billDrums" class="drum-group bill"></div>
+            </div>
+          </div>
+          <div class="mech-right-btns">
+            <button id="vsShoutBtn" class="brass-key shout-btn hidden" type="button"></button>
+            <button id="gameSettingsBtn" class="brass-key" type="button">設定</button>
+            <button id="gameHelpBtn" class="brass-key" type="button">？</button>
+            <button id="restartStageBtn" class="brass-key">重開</button>
+          </div>
+        </header>
+
+        <div id="vsBar" class="vs-bar hidden">
+          <div class="vs-side vs-red" data-side="0">
+            <div class="vs-side-top"><span class="vs-who"><strong>紅方</strong><span class="vs-charm-slot"></span></span><span class="vs-wins">○○</span></div>
+            <div class="vs-cash">$0</div>
+            <div class="vs-side-sub"><span class="vs-balls">珠 5</span><span class="vs-total">累計 $0</span></div>
+          </div>
+          <div class="vs-mid">
+            <span id="vsPhaseText" class="vs-phase-text"></span>
+            <button id="vsReadyBtn" class="enamel-btn primary vs-ready-btn" type="button">佈陣完成</button>
+          </div>
+          <div class="vs-side vs-blue" data-side="1">
+            <div class="vs-side-top"><span class="vs-who"><strong>藍方</strong><span class="vs-charm-slot"></span></span><span class="vs-wins">○○</span></div>
+            <div class="vs-cash">$0</div>
+            <div class="vs-side-sub"><span class="vs-balls">珠 5</span><span class="vs-total">累計 $0</span></div>
+          </div>
+          <div id="vsTug" class="vs-tug" aria-hidden="true"><span class="vs-tug-knot"></span><span id="vsTugNote" class="vs-tug-note">本回合戰況</span></div>
+        </div>
+
+        <div id="hudBadgeBar" class="hud-badge-bar hidden">
+          <span id="gimmickTag" class="gimmick-tag hidden"></span>
+          <span id="mutatorTag" class="mutator-tag hidden"></span>
+          <span id="synergyTag" class="synergy-tag hidden"></span>
+          <span id="bossTag" class="boss-tag hidden"></span>
+        </div>
+
+        <div class="tray-strip">
+          <div class="tray-left">
+            <span class="tray-lbl">珠匣</span>
+            <div id="relicStrip" class="relic-strip"></div>
+          </div>
+          <div id="marbleRack" class="marble-rack"></div>
+          <!-- 拍台次數燈：放在珠管旁邊，拍板本身是盤面左右的細漆條 -->
+          <div id="nudgeDeck" class="nudge-deck"><span id="nudgeCountVal" class="nudge-count"></span></div>
+        </div>
+
+        <div class="playfield-bezel" id="playfieldBezel">
+          <button id="nudgeLeftBtn" class="nudge-btn left" type="button" title="拍機台左側，珠子往左彈 (A / ←)"></button>
+          <canvas id="mintCanvas" width="600" height="760"></canvas>
+          <button id="nudgeRightBtn" class="nudge-btn right" type="button" title="拍機台右側，珠子往右彈 (D / →)"></button>
+          <div id="regionArrivalStamp" class="region-arrival-stamp hidden">
+            <span id="arrivalRegionBadge" class="arrival-badge"></span>
+            <strong id="arrivalRegionTitle"></strong>
+            <small id="arrivalRegionSub"></small>
+          </div>
+          <div id="boardRuleBanner" class="board-rule-banner hidden">
+            <div class="board-rule-top">
+              <span id="boardRuleBadge" class="board-rule-badge">風土機關</span>
+              <strong id="boardRuleTitle">櫻島火口泉</strong>
+              <button id="boardRuleCloseBtn" class="coach-mini-btn" type="button">知悉</button>
+            </div>
+            <p id="boardRuleBody"></p>
+          </div>
+          <div id="coachBanner" class="coach-banner hidden">
+            <div class="coach-top">
+              <span id="coachStepTag" class="coach-tag">教學 1/6</span>
+              <strong id="coachTitle"></strong>
+              <button id="coachSkipBtn" class="coach-mini-btn" type="button">略過</button>
+            </div>
+            <p id="coachBody"></p>
+            <div id="coachExtra" class="coach-extra hidden"></div>
+            <div class="coach-actions">
+              <button id="coachNextBtn" class="coach-next-btn hidden" type="button">下一步</button>
+            </div>
+          </div>
+        </div>
+
+        <footer id="mechDrawer" class="mech-drawer">
+          <!-- 常客：接了請求就坐在這裡看你打 -->
+          <div id="patronSeat" class="patron-seat hidden"><canvas width="120" height="150"></canvas><div><span class="ps-say"></span><div class="ps-goal"></div></div></div>
+          <div class="drawer-left">
+            <div class="drawer-bar">
+              <span id="drawerHint" class="drawer-hint"></span>
+              <button id="starUpBtn" class="star-up-btn hidden" type="button"></button>
+              <button id="starterSwapBtn" class="wrench-btn hidden" type="button">換一批</button>
+              <button id="wrenchBtn" class="wrench-btn" type="button">拔釘 1</button>
+            </div>
+            <div class="drawer-grid" id="pegShop"></div>
+          </div>
+          <div class="vs-plungers">
+            <button id="vsPlunger0" class="vs-plunger vs-red" type="button" title="紅方拉桿（鍵盤 F）">
+              <span class="vs-knob"><i>紅</i><b class="vs-plunger-sec"></b></span>
+              <div class="vs-plunger-meter"><div class="vs-plunger-sweet hidden"></div><div class="vs-plunger-fill"></div></div>
+            </button>
+            <button id="vsPlunger1" class="vs-plunger vs-blue" type="button" title="藍方拉桿（鍵盤 J）">
+              <span class="vs-knob"><i>藍</i><b class="vs-plunger-sec"></b></span>
+              <div class="vs-plunger-meter"><div class="vs-plunger-sweet hidden"></div><div class="vs-plunger-fill"></div></div>
+            </button>
+          </div>
+          <button id="speedToggleBtn" class="auto-fire-btn speed-tab hidden" type="button" role="switch" aria-checked="false" aria-label="1.5 倍速">1.5×</button>
+          <button id="autoFireBtn" class="auto-fire-btn hidden" type="button" role="switch" aria-checked="false">連發</button>
+          <button id="plungerBtn" class="plunger-btn" title="按住蓄力，放開彈射！">
+            <span class="plunger-lbl">拉桿<br>發射</span>
+            <div class="plunger-meter"><div id="plungerFill" class="plunger-fill"></div></div>
+          </button>
+        </footer>
+      </section>
+
+      <!-- 名札登記彈窗 -->
+      <div id="nameModal" class="modal show-modal hidden">
+        <div class="show-tray name-tray">
+          <h2 class="draft-sign">你的名字</h2>
+          <div class="name-plate">
+            <i id="nameSeal" class="name-seal" aria-hidden="true"></i>
+            <label class="name-write">
+              <span id="namePlateTitle" class="name-plate-title"></span>
+              <input id="playerNameInput" class="name-input" type="text" maxlength="12" autocomplete="off" spellcheck="false" />
+            </label>
+            <button id="randomNameBtn" class="name-dice" type="button"></button>
+          </div>
+          <div id="nameTitlePick" class="name-cloths"></div>
+          <div class="show-actions">
+            <button id="closeNameBtn" class="show-btn ghost" type="button">返回</button>
+            <button id="saveNameBtn" class="show-btn" type="button">確定</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 怎麼玩：一張一張翻的示範紙札 -->
+      <div id="guideModal" class="modal show-modal hidden">
+        <div class="show-tray">
+          <h2 class="draft-sign">怎麼玩</h2>
+          <div id="guideTabs" class="guide-tabs"></div>
+          <div id="guideCards"></div>
+          <div class="show-actions">
+            <button id="closeGuideBtn" class="show-btn ghost" type="button">關閉</button>
+            <button id="tourReplayBtn" class="show-btn ghost" type="button">看導覽</button>
+            <button id="startPracticeBtn" class="show-btn" type="button">去練習</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 昭和黑膠點唱機彈窗 -->
+      <div id="musicModal" class="modal show-modal hidden">
+        <div class="show-tray juke">
+          <div class="juke-purse"><i class="jukebox-ingot"></i><b id="jukeboxGemsVal">0</b></div>
+          <h2 id="jukeboxTitle" class="draft-sign">黑膠點唱機</h2>
+          <div id="jukeDeck" class="juke-deck">
+            <div class="juke-top">
+              <button id="jukePlatter" class="juke-platter" type="button"><span class="juke-disc"><b id="jukeLabel"></b></span></button>
+              <i class="juke-arm" aria-hidden="true"></i>
+              <div id="jukeInfo" class="juke-info"></div>
+            </div>
+            <div class="juke-ctrl">
+              <button id="jukeboxBgmToggle" class="juke-play" type="button"></button>
+              <input id="jukeboxVolRange" class="showa-range" type="range" min="0" max="100" value="80" />
+              <strong id="jukeboxVolVal">80</strong>
+            </div>
+          </div>
+          <p id="jukeMix" class="juke-mix hidden"></p>
+          <div id="jukeShelf" class="juke-shelf"><div id="jukeboxList" class="juke-sleeves"></div></div>
+          <div class="show-actions">
+            <button id="closeMusicBtn" class="show-btn ghost" type="button">返回</button>
+            <button id="jukeBuy" class="show-btn" type="button"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 設定：一台木殼收音機。語言＝選台刻度、音量＝轉鈕、開關＝撥桿 -->
+      <div id="settingsModal" class="modal show-modal hidden">
+        <div class="show-tray radio-tray">
+          <div class="radio-scroll">
+          <div class="radio">
+            <div class="radio-grille"><h2 id="settingsTitle">設定</h2></div>
+            <div class="radio-dial">
+              <span id="lblLang" class="sr-only">語言</span>
+              <i id="dialNeedle" class="dial-needle"></i>
+              <button class="lang-pill" data-lang="zh-Hant" type="button">繁中</button>
+              <button class="lang-pill" data-lang="zh-Hans" type="button">简中</button>
+              <button class="lang-pill" data-lang="ja" type="button">日本語</button>
+              <button class="lang-pill" data-lang="en" type="button">English</button>
+            </div>
+            <div class="radio-knobs">
+              <div class="radio-unit">
+                <div class="knob" data-for="bgmVolRange"><i></i></div>
+                <input id="bgmVolRange" class="knob-range" type="range" min="0" max="100" value="80" />
+                <strong id="bgmVolVal" class="knob-val">80</strong>
+                <button id="bgmBtn" class="radio-lamp on" type="button"></button>
+              </div>
+              <div class="radio-unit">
+                <div class="knob" data-for="sfxVolRange"><i></i></div>
+                <input id="sfxVolRange" class="knob-range" type="range" min="0" max="100" value="85" />
+                <strong id="sfxVolVal" class="knob-val">85</strong>
+                <button id="sfxBtn" class="radio-lamp on" type="button"></button>
+              </div>
+            </div>
+            <div class="radio-switches">
+              <button id="shakeToggleBtn" class="lever" type="button" role="switch"><i></i><span id="lblShake">震動</span></button>
+              <button id="mixAudioToggleBtn" class="lever" type="button" role="switch"><i></i><span id="lblMixAudio">邊聽自己的歌</span></button>
+              <button id="notifyToggleBtn" class="lever hidden" type="button" role="switch"><i></i><span id="lblNotify">通知</span></button>
+            </div>
+            <small id="lblMixAudioNote" class="radio-note hidden"></small>
+          </div>
+          <div class="radio-slips">
+            <button id="musicMenuBtn" class="radio-slip" type="button"></button>
+            <button id="openNameFromSetBtn" class="radio-slip" type="button"></button>
+            <button id="accountBtn" class="radio-slip hidden" type="button"></button>
+          </div>
+          </div>
+          <div class="show-actions">
+            <button id="resetSaveBtn" class="show-btn ghost" type="button">清空存檔</button>
+            <button id="closeSettingsBtn" class="show-btn" type="button">完成</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 波次突破：三/四選一補給彈窗 -->
+      <div id="draftModal" class="modal hidden">
+        <div class="draft-tray">
+          <h2 class="draft-sign">過波！挑一張</h2>
+          <p id="draftDesc" class="hidden"></p>
+          <div id="draftChoices" class="draft-choices"></div>
+          <div class="draft-footer">
+            <span id="draftCash" class="draft-cash"></span>
+            <button id="draftPeekBtn" class="draft-reroll" type="button">看盤面</button>
+            <button id="draftRerollBtn" class="draft-reroll" type="button">換一批 $40</button>
+          </div>
+          <button id="draftCloseBtn" class="draft-close hidden" type="button"></button>
+        </div>
+      </div>
+
+      <!-- 結算：木招牌＋帳單紙札 -->
+      <div id="endModal" class="modal show-modal hidden">
+        <div class="show-tray">
+          <h2 id="endTitle" class="draft-sign">過關！</h2>
+          <div class="show-paper end-paper">
+            <img id="endScene" class="end-scene" alt="" />
+            <div id="endSeal" class="end-stamp">完納</div>
+            <div id="endCap" class="end-cap"></div>
+            <div id="endCash" class="end-cash"></div>
+            <div id="endBar" class="end-bar hidden"><i></i><span></span></div>
+            <p id="endDesc"></p>
+            <div class="end-gains">
+              <span class="ingot-reward"><canvas id="endIngotCv" width="96" height="66"></canvas><strong id="endGemReward">+70</strong><small id="endGemNote"></small></span>
+              <span id="endPassGain" class="hidden"></span>
+            </div>
+            <div id="endArtifactBox" class="end-line hidden"></div>
+            <div id="endSay" class="end-say hidden"></div>
+            <div id="endFeat" class="end-line hidden"></div>
+          </div>
+          <div class="show-actions ads">
+            <button id="modalReviveAdBtn" class="show-btn hidden" type="button">看廣告復活 (+2 彈珠)</button>
+            <button id="modalDoubleAdBtn" class="show-btn hidden" type="button">看廣告金錠 ×2</button>
+          </div>
+          <div class="show-actions">
+            <button id="modalRetryBtn" class="show-btn ghost" type="button">再打一局</button>
+            <button id="modalHubBtn" class="show-btn" type="button">回主頁</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 線上對戰：房間的門牌，四格房號 -->
+      <div id="netModal" class="modal show-modal hidden">
+        <div class="show-tray">
+          <h2 id="netTitle" class="draft-sign"></h2>
+          <div id="netSeek" class="net-seek hidden"></div>
+          <div id="netDoor" class="net-door">
+            <b id="netDoorCap"></b>
+            <label class="door-digits"><i></i><i></i><i></i><i></i><input id="netCodeInput" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-labelledby="netDoorCap" /></label>
+            <div id="netJoinRow"><button id="netJoinBtn" class="wood-tag" type="button"></button></div>
+          </div>
+          <p id="netDesc" class="show-say"></p>
+          <div class="show-actions">
+            <button id="netCloseBtn" class="show-btn ghost" type="button"></button>
+            <button id="netHostBtn" class="show-btn" type="button"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 賽季：上季結果與季末獎 -->
+      <div id="seasonModal" class="modal show-modal hidden">
+        <div class="show-tray">
+          <h2 class="draft-sign"></h2>
+          <div class="season-slip"></div>
+          <div class="show-actions"><button class="show-btn" type="button"></button></div>
+        </div>
+      </div>
+
+      <!-- 對戰選珠：木盒裡挑一顆 -->
+      <div id="vsMarble" class="modal show-modal hidden">
+        <div class="show-tray fit">
+          <h2 id="vsMarbleTitle" class="draft-sign"></h2>
+          <div class="vs-event-note"></div>
+          <p id="vsMarbleDesc" class="side-cloth"></p>
+          <div class="mbox vs-mbox">
+            <div class="vs-marble-stat"></div>
+            <div id="vsMarbleGrid" class="mbox-tray"></div>
+          </div>
+          <div class="show-actions"><button id="vsMarbleOk" class="show-btn" type="button"></button></div>
+        </div>
+      </div>
+
+      <!-- 對戰選秀：零件攤在木盤上輪流拿 -->
+      <div id="vsDraft" class="modal show-modal hidden">
+        <div class="show-tray fit">
+          <h2 id="vsDraftTitle" class="draft-sign"></h2>
+          <div class="vs-event-note"></div>
+          <div class="vs-draft-head"><p id="vsDraftDesc" class="side-cloth"></p><button id="vsDraftPeekBtn" class="draft-reroll" type="button">看盤面</button></div>
+          <div id="vsDraftPool" class="vs-draft-pool"></div>
+        </div>
+      </div>
+
+      <!-- 對戰結算：記分板 -->
+      <div id="vsModal" class="modal show-modal hidden">
+        <div class="show-tray">
+          <h2 id="vsModalTitle" class="draft-sign"></h2>
+          <div id="vsBoard" class="score-board">
+            <div id="vsScore"></div>
+            <div class="score-stamp"><span id="vsModalSeal" class="hanko-seal"></span></div>
+          </div>
+          <p id="vsModalDesc" class="show-say"></p>
+          <button id="vsModalShoutBtn" class="shout-chip shout-btn hidden" type="button"></button>
+          <div class="show-actions">
+            <button id="vsModalHomeBtn" class="show-btn ghost" type="button"></button>
+            <button id="vsModalReviewBtn" class="show-btn ghost hidden" type="button"></button>
+            <button id="vsModalNextBtn" class="show-btn" type="button"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 突發事件：店長遞過來的字條 -->
+      <div id="eventModal" class="modal show-modal hidden">
+        <div class="show-tray event-tray">
+          <canvas id="eventFace" class="event-face" width="240" height="300"></canvas>
+          <div class="event-note">
+            <h2 id="eventTitle"></h2>
+            <p id="eventSay" class="event-say"></p>
+            <div class="event-deal"><div id="eventGet"></div><div id="eventCost"></div></div>
+          </div>
+          <div class="event-tags">
+            <button id="eventAcceptBtn" class="wood-tag" type="button"></button>
+            <button id="eventDeclineBtn" class="wood-tag dark" type="button"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 新地區解禁：一張車票 -->
+      <div id="unlockModal" class="modal show-modal hidden">
+        <div class="show-tray">
+          <div class="fare-wrap">
+            <div class="fare-ticket">
+              <div class="fare-view">
+                <img id="unlockVistaImg" alt="" />
+                <canvas id="unlockVistaFxCv"></canvas>
+              </div>
+              <div class="fare-route"><b id="unlockFrom"></b><i></i><b id="unlockTitle" class="to"></b></div>
+              <p id="unlockSub" class="fare-sub"></p>
+              <div id="unlockMetaBox" class="fare-rule"></div>
+            </div>
+            <em id="unlockSeal" class="fare-stamp"></em>
+          </div>
+          <div class="show-actions">
+            <button id="unlockCloseBtn" class="show-btn ghost" type="button"></button>
+            <button id="unlockGoBtn" class="show-btn" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+    <aside id="sidePanelRight" class="side-panel"></aside>
+  </div>
+
+  <!-- 新手聚焦遮罩導覽 -->
+  <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true">
+    <div id="tourSpotlight" class="tour-spotlight"></div>
+    <div id="tourCard" class="tour-card">
+      <div class="tour-top">
+        <span id="tourStepTag" class="tour-tag">昭和遊技場 · 1/6</span>
+        <button id="tourSkipBtn" class="coach-mini-btn" type="button">略過</button>
+      </div>
+      <h3 id="tourTitle" class="tour-title">歡迎來到昭和遊技場！</h3>
+      <p id="tourBody" class="tour-body"></p>
+      <div id="tourExtra" class="coach-extra hidden"></div>
+      <div class="tour-footer">
+        <div id="tourDots" class="tour-dots"></div>
+        <button id="tourNextBtn" class="tour-next-btn" type="button">開始導覽</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 動手做的遮罩：亮的地方按得到 -->
+  <div id="coachMask" class="tour-overlay hands-on hidden" aria-live="polite">
+    <div id="coachMaskSpot" class="tour-spotlight"></div>
+    <div id="coachMaskCard" class="tour-card">
+      <div class="tour-top">
+        <span id="coachMaskTag" class="tour-tag"></span>
+        <button id="coachMaskSkip" class="coach-mini-btn" type="button">略過</button>
+      </div>
+      <h3 id="coachMaskTitle" class="tour-title"></h3>
+      <p id="coachMaskBody" class="tour-body"></p>
+    </div>
+  </div>
+
+  <div id="storyScene" class="story-scene hidden" aria-live="polite">
+    <img id="storyBg" class="story-bg" alt="" />
+    <div class="story-shade"></div>
+    <div class="story-frame">
+      <div class="story-head">
+        <span id="storyBadge" class="story-badge"></span>
+        <strong id="storyTitle" class="story-title"></strong>
+      </div>
+      <div id="storyStage" class="story-stage hidden" aria-hidden="true"><div class="story-stage-frame"><div class="story-stage-win"></div></div></div>
+      <button id="storySkipBtn" class="story-skip" type="button">略過</button>
+      <div class="story-box">
+        <canvas id="storyFace" class="story-face hidden" width="480" height="600" aria-hidden="true"></canvas>
+        <span id="storyName" class="story-name hidden"></span>
+        <p id="storyText" class="story-text"></p>
+        <em id="storyNext" class="story-next"></em>
+      </div>
+    </div>
+  </div>
+
+  <script src="./net-config.js?v=3"></script>
+  <script src="./portraits.js?v=4"></script>
+  <script src="./story-art.js?v=6"></script>
+  <script src="./game.js?v=254"></script>
+</body>
+</html>

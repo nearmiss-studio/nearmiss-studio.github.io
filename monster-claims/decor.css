@@ -1,0 +1,70 @@
+/* 辦公桌布置：一件商品只改一個地方、只用一個顏色。看得出差別，但不搶魔物和按鈕的戲 */
+.sw svg, .lamp-slot svg { filter: saturate(.72); }
+
+/* ---------- 印泥（只管顏色） ---------- */
+html[data-d-stamp="i_faded"] :is(.stamp, .pv-stamp) { color: #a98480 !important; }
+html[data-d-stamp="i_gold"] :is(.stamp, .pv-stamp) { color: #a67c1e !important; }
+html[data-d-stamp="i_glow"] :is(.stamp, .pv-stamp) { color: #1f9d68 !important; }
+html[data-d-stamp="i_holly"] :is(.stamp, .pv-stamp) { color: #b3202c !important; border-color: #2f7a4b !important; }
+
+/* ---------- 印章款式（只管形狀） ---------- */
+html[data-d-stamp="s_round"] :is(.stamp, .pv-stamp, .ghost-stamp) { border-radius: 999px; padding: .35em .8em; }
+html[data-d-stamp="s_oval"] :is(.stamp, .pv-stamp, .ghost-stamp) { border-radius: 50%; padding: .55em 1.1em; }
+html[data-d-stamp="s_wax"] :is(.stamp, .pv-stamp) { border: 0 !important; border-radius: 48% 52% 46% 54% / 56% 47% 53% 44%; padding: .6em .85em; background: currentColor; -webkit-text-fill-color: #fff; }
+html[data-d-stamp="s_seal"] :is(.stamp, .pv-stamp) { border: 0 !important; padding: .45em .7em; background: currentColor; -webkit-text-fill-color: #fff; box-shadow: inset 0 0 0 4px currentColor, inset 0 0 0 5.5px rgba(255,255,255,.8); }
+html[data-d-stamp="s_spring"] :is(.stamp, .pv-stamp) { border: 0 !important; background: none; padding: .9em .5em; color: #b3202c !important; -webkit-text-fill-color: #fff; text-shadow: 0 0 5px #b3202c, 0 0 5px #b3202c; }
+html[data-d-stamp="s_spring"] :is(.stamp, .pv-stamp)::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 2.7em; height: 2.7em; margin: -1.35em; transform: rotate(45deg); background: #b3202c; }
+
+/* ---------- 申請書紙張：台詞框就是那張紙 ---------- */
+html[data-d-paper="p_ledger"] :is(.text, .pv-text) { border-radius: 3px; background: linear-gradient(90deg, transparent 12px, #e3a5aa 12px 13px, transparent 13px), #f3f7fb; }
+html[data-d-paper="p_vellum"] :is(.text, .pv-text) { border-radius: 3px; background: #efe0c2; }
+html[data-d-paper="p_black"] :is(.text, .pv-text) { border-radius: 3px; color: #f4efe2; background: #222226; box-shadow: inset 0 0 0 4px #222226, inset 0 0 0 5px #a88b4a; }
+html[data-d-paper="p_xmas"] :is(.text, .pv-text) { border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 6px #b3202c, inset 0 0 0 8px #fff, inset 0 0 0 9px #2f7a4b; }
+html[data-d-paper="p_pumpkin"] :is(.text, .pv-text) { background: #f6cf9f; }
+html[data-d-paper="p_red"] :is(.text, .pv-text) { border-radius: 3px; color: #fff3da; background: #a81e2a; box-shadow: inset 0 0 0 4px #a81e2a, inset 0 0 0 5px #d8b25a; }
+
+/* ---------- 燈：站在台詞框左上角，只有一圈淡光 ---------- */
+.lamp-slot { --glow: 255, 224, 130; position: relative; align-self: stretch; height: 0; pointer-events: none; }
+.lamp-slot svg { position: absolute; z-index: 2; left: 14px; bottom: -2px; width: 60px; height: 60px; overflow: visible; }
+.lamp-slot::before { content: ""; position: absolute; z-index: 0; left: -46px; bottom: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--glow), .5) 0 12%, rgba(var(--glow), 0) 68%); }
+html[data-d-lamp="l_moon"] .lamp-slot { --glow: 168, 200, 240; }
+html[data-d-lamp="l_candle"] .lamp-slot { --glow: 250, 196, 130; }
+html[data-d-lamp="l_king"] .lamp-slot { --glow: 200, 170, 230; }
+html[data-d-lamp="l_jack"] .lamp-slot { --glow: 250, 186, 120; }
+html[data-d-lamp="l_crystal"] .lamp-slot { --glow: 226, 232, 240; }
+.card { isolation: isolate; }
+.card .avatar { position: relative; z-index: 3; }
+.card .form-head { position: relative; z-index: 4; }
+.card .who { position: relative; z-index: 5; }
+.card :is(.text, .prev, .card-after, .action-area, .rush-dual) { position: relative; z-index: 1; }
+.rush-card .lamp-slot { display: none; }
+@keyframes stampSolid { to { opacity: 1; } }
+.stamp.show { animation: stamp .2s cubic-bezier(.22, 1.55, .48, 1) forwards, stampSolid .01s .2s forwards; }
+
+/* ---------- 商店 ---------- */
+.of-pv { position: relative; height: 160px; overflow: hidden; border: 2px solid #111; background: #f1f1ef; }
+.pv-ava { position: absolute; left: 50%; top: 2px; width: 106px; margin-left: -53px; z-index: 3; }
+.of-pv .lamp-slot { position: absolute; left: 8px; right: 0; bottom: 56px; }
+.pv-text { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 48px; display: grid; place-items: center; border: 2px solid #111; border-radius: 18px; background: #fff; font-size: 16px; font-weight: 700; z-index: 2; }
+.pv-stamp { position: absolute; z-index: 4; border: 3px solid currentColor; background: #fff; padding: 2px 9px; font-size: 18px; font-weight: 900; line-height: 1.25; }
+.pv-stamp.ok { color: #111; right: 18px; top: 16px; transform: rotate(-7deg); }
+.pv-stamp.deny { display: none; }
+.of-cat .of-sec { font-size: 15px; font-weight: 900; border: 0; margin: 16px 0 6px; }
+.of-cat .of-items { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.of-cat .of-item { gap: 3px; padding: 10px 4px 8px; border: 1.5px solid #d4d4d0 !important; background: #fff; }
+.of-cat .of-item.on { border: 2px solid #111 !important; background: #fff; }
+.of-cat .of-item.trying { outline: 0; border: 2px solid var(--bad) !important; }
+.sw { display: block; width: 64px; height: 64px; border: 0; background: none; }
+.sw svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.of-cat .of-item b { font-size: 13px; font-weight: 700; }
+.of-cat .of-item span, .of-cat .of-item.set span, .of-cat .of-item.pro span { font-size: 12.5px; padding: 0 6px; background: none; color: #666; font-weight: 700; }
+.of-cat .of-item.on span { color: #111; }
+.of-cat .of-item.lock .sw { filter: grayscale(1) opacity(.4); }
+/* 預覽框跟窗口同一種粗黑框 */
+.of-pv { border-width: 4px; }
+.pv-text { border-width: 4px; font-weight: 900; border-radius: 22px; }
+html[data-d-stamp="s_spring"] :is(.stamp, .pv-stamp) { box-shadow: none; outline: 0; }
+/* 商品右下角：喜歡它的魔物 */
+.sw { position: relative; }
+.sw u { position: absolute; right: -10px; bottom: -6px; width: 34px; height: 34px; border: 2px solid #111; border-radius: 50%; background: #fff; overflow: hidden; text-decoration: none; }
+.sw u svg { filter: none; }

@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>百鬼注連・怪談封印</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0b0e18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="百鬼注連" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&family=Shippori+Mincho:wght@600;700;800&family=LXGW+WenKai+TC:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=158" />
+  <link rel="canonical" href="https://nearmiss-studio.github.io/shimenawa/" />
+  <meta name="description" content="跟毒舌黑貓用一條紅線封印妖怪，每關唯一解的和風推理解謎。瀏覽器直接玩。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="百鬼注連・怪談封印" />
+  <meta property="og:description" content="跟毒舌黑貓用一條紅線封印妖怪，每關唯一解的和風推理解謎。瀏覽器直接玩。" />
+  <meta property="og:url" content="https://nearmiss-studio.github.io/shimenawa/" />
+  <meta property="og:image" content="https://nearmiss-studio.github.io/shared/og/shimenawa.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../shared/og/shimenawa-icon.png" />
+  <style>a[href="../index.html"] { display: none !important; }</style>
+</head>
+<body data-theme="kachiiro-yakou">
+  <!-- Shared Atmospheric Altar Backdrop (Rotating Japanese Compass + Drifting Spirit Dust) -->
+  <div class="altar-backdrop" aria-hidden="true">
+    <svg class="altar-compass" viewBox="0 0 400 400">
+      <circle cx="200" cy="200" r="185" fill="none" stroke="currentColor" stroke-width="0.8" stroke-dasharray="6 6" />
+      <circle cx="200" cy="200" r="148" fill="none" stroke="currentColor" stroke-width="1" />
+      <circle cx="200" cy="200" r="110" fill="none" stroke="currentColor" stroke-width="0.7" stroke-dasharray="2 5" />
+      <polygon points="200,22 214,186 378,200 214,214 200,378 186,214 22,200 186,186" fill="none" stroke="currentColor" stroke-width="0.9" />
+      <polygon points="74,74 200,178 326,74 222,200 326,326 200,222 74,326 178,200" fill="none" stroke="currentColor" stroke-width="0.6" />
+      <rect x="94" y="94" width="212" height="212" fill="none" stroke="currentColor" stroke-width="0.6" transform="rotate(45 200 200)" />
+    </svg>
+    <canvas class="ambient-canvas" id="ambientCanvas"></canvas>
+  </div>
+
+  <!-- =========================================================
+       Home / Sanctuary Screen
+       ========================================================= -->
+  <section class="home-screen" id="homeScreen">
+    <!-- 頂端注連繩與垂掛紙垂 -->
+    <div class="home-shimenawa" aria-hidden="true">
+      <svg class="shimenawa-svg" viewBox="0 0 420 64" preserveAspectRatio="none">
+        <!-- 雙股交錯粗草繩 -->
+        <image href="assets/ink/rope.webp" x="0" y="3" width="420" height="28" preserveAspectRatio="none" />
+        <!-- 3 張垂掛的紙垂（最右邊的位置掛法則／設定兩張垂札） -->
+        <g class="shide-sway" style="transform-origin: 62px 17px;">
+          <rect x="56" y="17" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="61" y="27" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="54" y="37" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="59" y="47" width="9" height="11" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+        </g>
+        <g class="shide-sway shide-delay-1" style="transform-origin: 152px 21px;">
+          <rect x="146" y="21" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="151" y="31" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="144" y="41" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="149" y="51" width="9" height="11" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+        </g>
+        <g class="shide-sway shide-delay-2" style="transform-origin: 268px 21px;">
+          <rect x="262" y="21" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="267" y="31" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="260" y="41" width="9" height="10" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+          <rect x="265" y="51" width="9" height="11" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" />
+        </g>
+      </svg>
+    </div>
+
+    <header class="home-top">
+      <div class="home-rank-group">
+        <button class="home-rank-badge" id="homeRankTitle" type="button" title="結界師位階稱號"><span class="rank-tag">稱號</span><span id="homeRankName">見習結界師</span></button>
+        <div class="home-rank-popover hidden" id="homeRankPopover" role="dialog" aria-label="結界師位階稱號"></div>
+        <span class="home-magatama-pill" id="homeMagatama" title="勾玉"><svg class="magatama-icon" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="magaG-home" x1="20%" y1="10%" x2="80%" y2="90%"><stop offset="0%" stop-color="#c2fae8"/><stop offset="52%" stop-color="#38b29b"/><stop offset="100%" stop-color="#14524c"/></linearGradient></defs><path d="M14.5 2.6c4.9 0 8.1 3.2 8.1 6.8 0 3.1-2.1 5.4-4.7 6.3-1.9.6-3.1 1.6-3.1 3 0 1.4 1.1 2.2 2.9 2.4 1.3.1 2 .8 1.5 1.8-.8 1.4-2.8 2.4-5.4 2.4-5.3 0-9.1-4.3-9.1-10.3C4.7 8.1 8.8 2.6 14.5 2.6Z" fill="url(#magaG-home)" stroke="#e9c46a" stroke-width="1.5" stroke-linejoin="round"/><circle cx="14.2" cy="9.2" r="2.2" fill="#0d1322" stroke="#e9c46a" stroke-width="1.05"/><path d="M8.3 11.4c.5-3.4 2.4-5.7 5.2-6.6" fill="none" stroke="#ebfff8" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/></svg><span id="homeMagatamaVal">0</span></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn text-pill-btn home-rules-btn hang-tag" id="homeRulesBtn" type="button" title="法則" aria-label="法則"><span class="hang-tag-txt">法則</span></button>
+        <button class="icon-btn text-pill-btn home-gear-btn hang-tag" id="homeGearBtn" type="button" title="設定" aria-label="設定" aria-expanded="false"><span class="hang-tag-txt">設定</span></button>
+        <div class="home-settings hidden" id="homeSettings">
+          <div class="home-settings-row"><span>語言</span><button class="icon-btn text-pill-btn" id="homeLangBtn" type="button">EN</button></div>
+          <div class="home-settings-row name-row"><span>墨丸稱呼</span><div class="name-input-wrap"><input class="name-input" id="playerNameInput" type="text" maxlength="6" placeholder="主人" aria-label="墨丸對你的稱呼" /><button class="icon-btn text-pill-btn" id="savePlayerNameBtn" type="button">儲存</button></div></div>
+          <div class="home-settings-row"><span>聲音</span><button class="icon-btn text-pill-btn" id="homeSoundBtn" type="button" aria-label="音效開關">音・開</button></div>
+          <div class="home-settings-row vol-row"><span>音樂</span><input class="vol-slider" id="bgmVolSlider" type="range" min="0" max="100" step="5" value="70" aria-label="音樂音量" /><span class="vol-val" id="bgmVolVal">70%</span></div>
+          <div class="home-settings-row vol-row"><span>音效</span><input class="vol-slider" id="sfxVolSlider" type="range" min="0" max="100" step="5" value="85" aria-label="音效音量" /><span class="vol-val" id="sfxVolVal">85%</span></div>
+          <div class="home-settings-row hidden" id="homeCloudRow"><span>帳號</span><button class="icon-btn text-pill-btn" id="homeCloudBtn" type="button">綁定 Google</button></div>
+          <div class="home-settings-row"><span>隱私權</span><a class="icon-btn text-pill-btn" id="homePrivacyLink" href="https://shimenawa-game.netlify.app/privacy.html" target="_blank" rel="noopener">政策</a></div>
+          <div class="home-settings-row hidden" id="homeAdPrivacyRow"><span>廣告同意</span><button class="icon-btn text-pill-btn" id="homeAdPrivacyBtn" type="button">重新選擇</button></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 遊戲名稱：注連＝神社用來圍出神域的繩，也就是紅線結界 -->
+    <div class="home-logo">
+      <div class="home-kicker">深夜委託・紅線事務所</div>
+      <h1 class="home-main-title">百鬼注連</h1>
+    </div>
+
+    <!-- 中央：滿月與下一隻妖怪的剪影只是背景；墨丸是首頁的主角，可以戳 -->
+    <div class="home-stage">
+      <div class="home-moon" aria-hidden="true">
+        <img class="home-moon-yokai" id="homeCaseImg" src="assets/tamamo.png" alt="" />
+      </div>
+      <!-- 圓窗下的木窗台：左右兩半各是墨丸（和擺設）的落腳區 -->
+      <div class="home-sill" aria-hidden="true"></div>
+      <div class="home-perch home-perch-left" id="homePerchLeft"></div>
+      <div class="home-perch home-perch-right" id="homePerchRight"></div>
+      <div class="home-trophies" id="homeTrophies" aria-label="破案紀念"></div>
+      <!-- 牆上的籤、櫃頂的小包袱與留聲機 -->
+      <div class="home-perch home-counter">
+        <button class="home-cat-gift hidden" id="homeCatGift" type="button" aria-label="墨丸撿來的小東西" title="墨丸撿來的小東西"><svg viewBox="0 0 40 36" aria-hidden="true"><g stroke="#07080f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M6 23 Q5 13 20 12 Q35 13 34 23 Q34 33 20 33.5 Q6 33 6 23Z" fill="#c83c32"/><path d="M19 13 Q8 11 6 3 Q15 3 20 11Z" fill="#d95a4c"/><path d="M21 13 Q32 11 34 3 Q25 3 20 11Z" fill="#d95a4c"/><path d="M15.5 12 Q20 8 24.5 12 Q24 17 20 17 Q16 17 15.5 12Z" fill="#a52a22"/></g><g fill="#f1ead8"><circle cx="13" cy="24" r="2"/><circle cx="20" cy="27" r="2"/><circle cx="27" cy="24" r="2"/></g></svg></button>
+        <button class="home-omikuji-btn hidden" id="homeOmikujiBtn" type="button" aria-label="百鬼御神籤" title="每日百鬼御神籤"><span class="omikuji-lbl">籤</span><span class="omikuji-tag">抽籤</span></button>
+        <button class="home-gramophone" id="homeGramophone" type="button" aria-label="留聲機" title="留聲機">
+          <img src="assets/ink/gramophone.webp" alt="" />
+          <svg viewBox="0 0 100 112" aria-hidden="true"><ellipse class="rec-glint" cx="27" cy="76" rx="6" ry="1.3" fill="#fff6dc" opacity="0.28" /></svg>
+        </button>
+      </div>
+      <div class="home-record-pop hidden" id="homeRecordPop" role="dialog" aria-label="留聲機"></div>
+      <button class="home-cat-furniture hidden" id="homeCatFurniture" type="button" aria-label="墨丸擺設"></button>
+      <button class="home-cat" id="homeCaseCat" type="button" aria-label="墨丸">
+        <span class="sumimaru-rig" data-sumimaru-rig="home">
+          <span class="sumi-pose-layer sumi-pose-idle active" data-pose="idle">
+            <span class="sumi-tails-wrap">
+              <img class="sumimaru-tails" src="assets/sumi_sprites/tails_default.webp" alt="" />
+              <svg class="sumimaru-tail-acc" viewBox="0 0 384 356" aria-hidden="true"></svg>
+            </span>
+            <img class="sumimaru-base" src="assets/sumi_sprites/body_acc_none.webp" alt="" />
+            <svg class="sumimaru-eyes" viewBox="0 0 384 356" aria-hidden="true">
+              <defs>
+                <clipPath id="sumiEyeL-home">
+                  <ellipse cx="60" cy="123" rx="18.2" ry="11.2" transform="rotate(5 60 123)" />
+                </clipPath>
+                <clipPath id="sumiEyeR-home">
+                  <ellipse cx="151.5" cy="111.5" rx="20.5" ry="12.5" transform="rotate(-8 151.5 111.5)" />
+                </clipPath>
+              </defs>
+              <g clip-path="url(#sumiEyeL-home)">
+                <g class="sumi-pupil-g">
+                  <ellipse cx="60" cy="122.5" rx="4.6" ry="9.2" fill="#141210" />
+                  <circle cx="58.3" cy="119.2" r="1.4" fill="#fff6dc" opacity="0.72" />
+                </g>
+              </g>
+              <g clip-path="url(#sumiEyeR-home)">
+                <g class="sumi-pupil-g">
+                  <ellipse cx="151.5" cy="111.5" rx="5.0" ry="10.0" fill="#141210" />
+                  <circle cx="149.7" cy="108.0" r="1.5" fill="#fff6dc" opacity="0.72" />
+                </g>
+              </g>
+              <g class="sumi-blink-g">
+                <ellipse cx="60" cy="123" rx="23.5" ry="15.5" transform="rotate(5 60 123)" fill="#514d4c" />
+                <path d="M40 122 Q59 132 78 124" fill="none" stroke="#141210" stroke-width="4.6" stroke-linecap="round" />
+                <ellipse cx="151.5" cy="111.5" rx="26.5" ry="16.5" transform="rotate(-8 151.5 111.5)" fill="#514d4c" />
+                <path d="M129 113 Q151 122 173 109" fill="none" stroke="#141210" stroke-width="4.8" stroke-linecap="round" />
+              </g>
+            </svg>
+          </span>
+          <span class="sumi-pose-layer sumi-sprite" data-pose="stretch" aria-hidden="true"></span>
+          <span class="sumi-pose-layer sumi-pose-sleep" data-pose="sleep">
+            <span class="sumi-sprite-img" aria-hidden="true"></span>
+            <span class="sumi-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>
+          </span>
+          <span class="sumi-pose-layer sumi-sprite" data-pose="crouch" aria-hidden="true"></span>
+          <span class="sumi-pose-layer sumi-sprite" data-pose="jump" aria-hidden="true"></span>
+        </span>
+        <span class="cat-zzz" aria-hidden="true">Zzz</span>
+      </button>
+      <!-- 墨丸名牌：釘在牠腳下的木板邊，點開看羈絆與餵食 -->
+      <div class="home-cat-tray" id="homeCatTray">
+        <button class="cat-bond-pill" id="catBondPill" type="button" title="墨丸羈絆與餵食">Lv.1</button>
+        <div class="cat-feed-pop hidden" id="catFeedPop" role="dialog" aria-label="餵食墨丸"></div>
+      </div>
+      <div class="home-cat-bubble" id="homeCatBubble" aria-live="polite"></div>
+      <!-- 墨丸教學：第一次結案後回到主頁才出現 -->
+      <div class="home-coach hidden" id="homeCoach" aria-live="polite">
+        <div class="home-coach-head"><b>墨丸</b><button type="button" id="homeCoachSkip">略過</button></div>
+        <div id="homeCoachMsg"></div>
+      </div>
+    </div>
+
+    <!-- 事務所的大櫃子：三層板上放委託書、急件與窗、三個抽屜；每層板墨丸都能走 -->
+    <div class="home-cabinet">
+    <button class="home-next home-next-btn" id="homeStartBtn" type="button" aria-label="接取委託">
+      <span class="home-next-body">
+        <span class="home-next-meta"><span class="home-next-no" id="homeCaseNo">第 1 話</span><span class="home-next-prog" id="homeCaseProg"></span></span>
+        <span class="home-next-title" id="homeCaseTitle">末班車的紅線</span>
+        <span class="home-next-goal hidden" id="homeNextGoal"></span>
+      </span>
+      <span class="home-next-go"><b id="homeStartVerb">接取</b></span>
+      <span class="home-next-bite" aria-hidden="true"></span>
+    </button>
+
+    <span class="cab-plank" id="cabPlankCase" aria-hidden="true"></span>
+
+    <div class="home-actions">
+      <div class="home-mode-row" id="homeModeRow">
+        <!-- 每日急件：白紙御札，放今天的妖怪與當日朱印 -->
+        <button class="daily-btn fuda-btn" id="homeDailyBtn" type="button">
+          <span class="fb-tag">每日急件</span>
+          <span class="fb-yks" id="homeDailyYokai"></span>
+          <span class="fb-stamp hidden" id="homeDailyStamp"></span>
+        </button>
+        <!-- 夜巡：夜空札，三盞今日的燈 -->
+        <button class="daily-btn endless-btn night-btn" id="homeEndlessBtn" type="button">
+          <span class="fb-tag">夜巡</span>
+          <span class="fb-name" id="homeEndlessLabel"></span>
+          <span class="fb-lamps" id="homeEndlessLamps"></span>
+        </button>
+      </div>
+      <span class="cab-plank" id="cabPlankMode" aria-hidden="true"></span>
+      <button class="home-locked-line hidden" id="homeProgressPill" type="button"></button>
+      <!-- 底部選單：書櫃層板上擺三樣東西 -->
+      <nav class="home-tabbar shelf-tabbar">
+        <span class="home-tab-plank" id="cabPlankTabs" aria-hidden="true"></span>
+        <button class="home-tab" id="homeZukanBtn" type="button">
+          <span class="home-tab-ic" aria-hidden="true"><img src="assets/ink/ic_book.webp" alt="" /></span>
+          <span class="home-tab-name">百鬼圖鑑</span>
+          <span class="home-tab-seal hidden" id="homeZukanSeal"></span>
+        </button>
+        <button class="home-tab" id="homeStampBtn" type="button">
+          <span class="home-tab-ic" aria-hidden="true"><img src="assets/ink/ic_stamp.webp" alt="" /></span>
+          <span class="home-tab-name">御朱印帳</span>
+          <span class="home-tab-seal hidden" id="homeStampSeal"></span>
+        </button>
+        <button class="home-tab" id="homeShrineBtn" type="button">
+          <span class="home-tab-ic" aria-hidden="true"><img src="assets/ink/ic_lantern.webp" alt="" /></span>
+          <span class="home-tab-name">事務所</span>
+        </button>
+      </nav>
+    </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       Immersive Kekkai Altar Gameplay Stage
+       ========================================================= -->
+  <main class="app-shell hidden" id="appShell">
+    <!-- 頂端注連繩：跟主頁同一條（2026-12-13 關卡頁與主頁統一風格） -->
+    <div class="stage-shimenawa" aria-hidden="true">
+      <svg class="shimenawa-svg" viewBox="0 0 420 46" preserveAspectRatio="none">
+        <image href="assets/ink/rope.webp" x="0" y="-1" width="420" height="28" preserveAspectRatio="none" />
+        <g class="shide-sway" style="transform-origin: 57px 15px;"><rect x="53" y="15" width="7.5" height="8.5" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" /><rect x="57" y="23" width="7.5" height="8.5" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" /><rect x="52" y="31" width="7.5" height="8.5" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" /></g>
+        <g class="shide-sway shide-delay-1" style="transform-origin: 272px 16px;"><rect x="268" y="16" width="7.5" height="8.5" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" /><rect x="272" y="24" width="7.5" height="8.5" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" /><rect x="267" y="32" width="7.5" height="8.5" rx="0.5" fill="#f3ecda" stroke="rgba(70,52,32,0.28)" stroke-width="0.7" /></g>
+      </svg>
+    </div>
+
+    <header class="altar-header">
+      <button class="stage-tag stage-tag-home" id="backHomeBtn" type="button" title="返回主頁" aria-label="返回主頁">
+        <span class="brand-seal">封</span>
+        <span class="stage-tag-txt">主頁</span>
+      </button>
+      <section class="altar-title-strip">
+        <div class="altar-title-left">
+          <div class="altar-meta-row">
+            <span class="stage-no" id="levelIndicator">1/30</span>
+            <span class="stage-chapter" id="stageChapter">卷一・夜路行燈</span>
+          </div>
+          <h1 class="stage-title" id="stageTitle">末班車的紅線</h1>
+          <span class="status-pill" id="statusPill">佈陣中</span>
+          <p class="stage-subtitle" id="stageSubtitle">讓每張符紙都蓋上章</p>
+        </div>
+      </section>
+      <div class="top-actions">
+        <button class="stage-tag" id="openRulesBtn" type="button" title="法則" aria-label="法則"><span class="stage-tag-txt">法則</span></button>
+        <button class="stage-tag" id="openLevelsBtn" type="button" title="百鬼錄" aria-label="百鬼錄"><span class="stage-tag-txt">百鬼錄</span></button>
+        <button class="stage-tag stage-tag-txt" id="soundToggleBtn" type="button" aria-label="音量設定">音</button>
+        <div class="stage-audio-pop hidden" id="stageAudioPop" role="dialog" aria-label="音量設定">
+          <div class="home-settings-row"><span>聲音</span><button class="icon-btn text-pill-btn" id="stageMuteBtn" type="button">音・開</button></div>
+          <div class="home-settings-row vol-row"><span>音樂</span><input class="vol-slider" id="stageBgmSlider" type="range" min="0" max="100" step="5" value="70" aria-label="音樂音量" /><span class="vol-val" id="stageBgmVal">70%</span></div>
+          <div class="home-settings-row vol-row"><span>音效</span><input class="vol-slider" id="stageSfxSlider" type="range" min="0" max="100" step="5" value="85" aria-label="音效音量" /><span class="vol-val" id="stageSfxVal">85%</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 夜巡進度列：無盡委託才顯示 -->
+    <section class="night-strip hidden" id="nightStrip">
+      <div class="ns-line" id="nightStripLine"></div>
+      <div class="ns-incense hidden" id="nightIncense"><i></i></div>
+      <div class="ns-cap"><span id="nightStripLeft"></span><button class="ns-team" id="nightTeam" type="button" aria-expanded="false" aria-label="隊伍與夜符"></button><span id="nightStripRight"></span></div>
+      <div class="item-pop night-pop hidden" id="nightPop"></div>
+    </section>
+
+    <div class="stage-banner-slot" id="stageBannerSlot">
+      <!-- Chapter 1 Companion Cat Whisper -->
+      <section class="cat-dialogue-bar hidden" id="catDialogueBar">
+        <img class="cat-avatar" src="assets/sumimaru.png" alt="墨丸" />
+        <span class="cat-badge">墨丸</span>
+        <span class="cat-dialogue-text" id="catDialogueText"></span>
+      </section>
+
+      <!-- 妖術：這隻妖怪自帶的額外規則 -->
+      <section class="yokai-rule-bar hidden" id="yokaiRuleBar">
+        <span class="yokai-rule-badge">妖術</span>
+        <span class="yokai-rule-text" id="yokaiRuleText"></span>
+      </section>
+
+      <!-- 新手引導條（第 1 關互動式教學） -->
+      <section class="tutorial-coach hidden" id="tutorialCoach" aria-live="polite">
+        <img class="tut-avatar" src="assets/sumimaru.png" alt="墨丸" />
+        <div class="tut-body">
+          <div class="tut-head">
+            <span class="tut-step-badge" id="tutStepBadge">練習</span>
+            <button class="tut-skip-btn" id="tutSkipBtn" type="button">略過教學</button>
+          </div>
+          <div class="tut-msg" id="tutMsg"></div>
+        </div>
+        <button class="tut-next-btn hidden" id="tutNextBtn" type="button">下一步</button>
+      </section>
+    </div>
+
+    <!-- Dominant Center Altar Board -->
+    <section class="board-wrap" id="boardWrap">
+      <svg class="board-svg" id="boardSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </section>
+
+    <div class="stage-toast-slot" id="stageToastSlot">
+      <div class="hint-toast" id="hintToast"></div>
+    </div>
+
+    <!-- Minimal Bottom Dock (Playing Mode) -->
+    <footer class="toolbar" id="playToolbar">
+      <div class="toolbar-upper">
+        <div class="brush-switch" id="brushSwitch" role="group" aria-label="筆的模式">
+          <button class="bs-btn is-on" type="button" data-brush="ink">圈</button>
+          <button class="bs-btn" type="button" data-brush="safe">不圈</button>
+          <button class="bs-btn bs-memo" type="button" data-brush="memo">記號</button>
+        </div>
+        <div class="tap-legend" id="tapLegend" aria-label="點格子的順序">
+          <span class="tap-step"><span class="brush-mark mark-seal"></span>圈</span>
+          <span class="tap-arrow">→</span>
+          <span class="tap-step"><span class="brush-mark mark-safe"></span>不圈</span>
+          <span class="tap-arrow">→</span>
+          <span class="tap-step">清空</span>
+        </div>
+        <button class="tool-chip" id="itemBtn" type="button" aria-haspopup="true" aria-expanded="false">道具</button>
+        <button class="tool-chip guide-chip" id="guideBtn" type="button" title="墨丸指路（免費推理提示）">指路</button>
+        <div class="seal-checklist" id="sealChecklist" aria-live="polite"></div>
+        <div class="spirit-power hidden" id="spiritPower" title="剩餘靈火"></div>
+      </div>
+      <div class="item-pop hidden" id="itemPop" role="dialog" aria-label="道具袋"></div>
+      <div class="action-group stage-shelf">
+        <span class="stage-plank" aria-hidden="true"></span>
+        <button class="act-btn undo-btn" id="undoBtn" type="button" disabled aria-label="復原上一步，長按重設盤面" title="復原上一步（長按重設盤面）">復原<small>長按重設</small></button>
+        <button class="act-btn cast-btn" id="castBtn" type="button">結界發動</button>
+        <button class="act-btn hint-btn" id="hintBtn" type="button">天眼通</button>
+      </div>
+    </footer>
+
+    <!-- Minimal Bottom Dock (Victory Inspection Mode) -->
+    <footer class="toolbar victory-bar hidden" id="victoryToolbar">
+      <div class="victory-bar-banner" id="victoryBannerText">結界發動・妖怪已淨化</div>
+      <div class="victory-bar-actions">
+        <button class="act-btn" id="victoryReplayBtn" type="button">重玩</button>
+        <button class="act-btn share-btn hidden" id="shareDailyBtn" type="button">分享戰績</button>
+        <button class="act-btn lore-btn" id="openLoreBtn" type="button">怪談檔案</button>
+        <button class="primary-btn next-inline-btn" id="nextInlineBtn" type="button">下一關</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =========================================================
+       Modals & Overlays
+       ========================================================= -->
+  <!-- Shrine Restoration (古社修繕) Meta Modal -->
+  <div class="overlay" id="shrineOverlay">
+    <div class="modal-card washi-card">
+      <div class="modal-header">
+        <h2><span class="shop-lantern-orb" aria-hidden="true"></span>紅線事務所</h2>
+        <button class="icon-btn seal-close" id="closeShrineBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="shrine-balance" id="shrineBalance"></div>
+      <!-- 分頁列固定在餘額下方：各分頁的預覽區高度不同，放在分頁列下面才不會讓分頁列上下跳 -->
+      <div class="washi-tabs" id="shopTabs">
+        <button class="washi-tab active" data-tab="look" type="button">外觀</button>
+        <button class="washi-tab" data-tab="decor" type="button">佈置</button>
+        <button class="washi-tab" data-tab="sumimaru" type="button">墨丸</button>
+        <button class="washi-tab" data-tab="item" type="button">道具</button>
+        <button class="washi-tab" data-tab="supply" type="button">補給</button>
+      </div>
+      <!-- 試穿：點哪條線、哪個印章，這塊小盤面就換成那個樣子 -->
+      <div class="shop-preview" id="shopPreview">
+        <svg class="shop-preview-board" viewBox="0 0 204 104" aria-hidden="true">
+          <path class="shop-preview-line" d="M34 0 H136 V26 H170 V104 H68 V78 H34 Z" />
+        </svg>
+        <span class="shop-preview-fuda" aria-hidden="true">2</span>
+        <span class="stamp-swatch tier-2" id="shopPreviewStamp">封</span>
+        <span class="shop-preview-cap" id="shopPreviewCap"></span>
+      </div>
+      <div class="shop-cat-preview hidden" id="shopCatPreview">
+        <div class="shop-cat-stage">
+          <span class="sumimaru-rig" data-sumimaru-rig="shop">
+            <span class="sumi-pose-layer sumi-pose-idle active" data-pose="idle">
+              <span class="sumi-tails-wrap">
+                <img class="sumimaru-tails" src="assets/sumi_sprites/tails_default.webp" alt="" />
+                <svg class="sumimaru-tail-acc" viewBox="0 0 384 356" aria-hidden="true"></svg>
+              </span>
+              <img class="sumimaru-base" src="assets/sumi_sprites/body_acc_none.webp" alt="" />
+              <svg class="sumimaru-eyes" viewBox="0 0 384 356" aria-hidden="true">
+                <defs>
+                  <clipPath id="sumiEyeL-shop"><ellipse cx="60" cy="123" rx="18.2" ry="11.2" transform="rotate(5 60 123)" /></clipPath>
+                  <clipPath id="sumiEyeR-shop"><ellipse cx="151.5" cy="111.5" rx="20.5" ry="12.5" transform="rotate(-8 151.5 111.5)" /></clipPath>
+                </defs>
+                <g clip-path="url(#sumiEyeL-shop)"><g class="sumi-pupil-g"><ellipse cx="60" cy="122.5" rx="4.6" ry="9.2" fill="#141210" /><circle cx="58.3" cy="119.2" r="1.4" fill="#fff6dc" opacity="0.72" /></g></g>
+                <g clip-path="url(#sumiEyeR-shop)"><g class="sumi-pupil-g"><ellipse cx="151.5" cy="111.5" rx="5.0" ry="10.0" fill="#141210" /><circle cx="149.7" cy="108.0" r="1.5" fill="#fff6dc" opacity="0.72" /></g></g>
+                <g class="sumi-blink-g">
+                  <ellipse cx="60" cy="123" rx="23.5" ry="15.5" transform="rotate(5 60 123)" fill="#514d4c" />
+                  <path d="M40 122 Q59 132 78 124" fill="none" stroke="#141210" stroke-width="4.6" stroke-linecap="round" />
+                  <ellipse cx="151.5" cy="111.5" rx="26.5" ry="16.5" transform="rotate(-8 151.5 111.5)" fill="#514d4c" />
+                  <path d="M129 113 Q151 122 173 109" fill="none" stroke="#141210" stroke-width="4.8" stroke-linecap="round" />
+                </g>
+              </svg>
+            </span>
+          </span>
+        </div>
+        <div class="shop-cat-meta" id="shopCatMeta"></div>
+      </div>
+      <div class="shrine-list washi-scroll" id="shrineList"></div>
+    </div>
+  </div>
+
+  <!-- 御朱印帳：每日急件的蓋印紀錄 -->
+  <div class="overlay" id="stampOverlay">
+    <div class="modal-card washi-card stamp-card">
+      <div class="modal-header">
+        <h2>御朱印帳<small>每日急件</small></h2>
+        <button class="icon-btn seal-close" id="closeStampBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="washi-scroll stamp-scroll stamp-desk">
+        <div class="stamp-ledger">
+          <span class="ledger-ribbon" aria-hidden="true"></span>
+          <div class="ledger-pg ledger-l">
+            <div class="ledger-h"><b id="stampWeekTitle">本週</b><small id="stampWeekRange"></small></div>
+            <div class="ledger-week" id="stampWeek"></div>
+          </div>
+          <div class="ledger-pg ledger-r">
+            <div class="ledger-h"><b id="stampMonthTitle">本月</b><small id="stampMonthSub"></small></div>
+            <div class="ledger-month" id="stampMonth"></div>
+            <div class="ledger-legend">
+              <span><i class="s3"></i>三枚</span>
+              <span><i class="s2"></i>兩枚</span>
+              <span><i class="s1"></i>一枚</span>
+            </div>
+            <div class="ledger-tally" id="stampSummary"></div>
+          </div>
+        </div>
+        <div class="ledger-turn">
+          <button class="ledger-turn-btn" id="stampPrevBtn" type="button">‹ 上一週</button>
+          <button class="ledger-turn-btn" id="stampNextBtn" type="button">下一週 ›</button>
+        </div>
+        <div class="ledger-reward" id="stampReward"></div>
+        <p class="ledger-rule">零失誤三枚、兩次以內兩枚、其餘一枚。發動失敗與天眼通都算失誤，只算當天第一次封印；沒拿滿三枚可以花勾玉重蓋。</p>
+      </div>
+      <div class="stamp-foot">
+        <button class="secondary-btn stamp-share-btn hidden" id="stampShareBtn" type="button">分享今日戰績</button>
+        <button class="primary-btn stamp-go-btn" id="stampGoBtn" type="button">接今日急件</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Story Prologue / Epilogue Modal -->
+  <div class="overlay story-vn" id="storyOverlay">
+    <div class="vn-scene" id="storyScene">
+      <div class="vn-bg" id="storyBg"></div>
+      <div class="vn-stage">
+        <div class="vn-portrait sumimaru-rig hidden" id="storyPortrait" data-sumimaru-rig="story" role="img" aria-label="墨丸">
+        <span class="sumi-tails-wrap">
+          <img class="sumimaru-tails" src="assets/sumi_sprites/tails_default.webp" alt="" />
+          <svg class="sumimaru-tail-acc" viewBox="0 0 384 356" aria-hidden="true"></svg>
+        </span>
+        <img class="sumimaru-base" src="assets/sumi_sprites/body_acc_none.webp" alt="" />
+        <svg class="sumimaru-eyes" viewBox="0 0 384 356" aria-hidden="true">
+          <defs>
+            <clipPath id="sumiEyeL-story">
+              <ellipse cx="60" cy="123" rx="18.2" ry="11.2" transform="rotate(5 60 123)" />
+            </clipPath>
+            <clipPath id="sumiEyeR-story">
+              <ellipse cx="151.5" cy="111.5" rx="20.5" ry="12.5" transform="rotate(-8 151.5 111.5)" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#sumiEyeL-story)">
+            <g class="sumi-pupil-g">
+              <ellipse cx="60" cy="122.5" rx="4.6" ry="9.2" fill="#141210" />
+              <circle cx="58.3" cy="119.2" r="1.4" fill="#fff6dc" opacity="0.72" />
+            </g>
+          </g>
+          <g clip-path="url(#sumiEyeR-story)">
+            <g class="sumi-pupil-g">
+              <ellipse cx="151.5" cy="111.5" rx="5.0" ry="10.0" fill="#141210" />
+              <circle cx="149.7" cy="108.0" r="1.5" fill="#fff6dc" opacity="0.72" />
+            </g>
+          </g>
+          <g class="sumi-blink-g">
+            <ellipse cx="60" cy="123" rx="23.5" ry="15.5" transform="rotate(5 60 123)" fill="#514d4c" />
+            <path d="M40 122 Q59 132 78 124" fill="none" stroke="#141210" stroke-width="4.6" stroke-linecap="round" />
+            <ellipse cx="151.5" cy="111.5" rx="26.5" ry="16.5" transform="rotate(-8 151.5 111.5)" fill="#514d4c" />
+            <path d="M129 113 Q151 122 173 109" fill="none" stroke="#141210" stroke-width="4.8" stroke-linecap="round" />
+          </g>
+        </svg>
+        </div>
+      </div>
+    </div>
+    <div class="vn-flash" id="storyFlash"></div>
+    <div class="vn-top">
+      <span class="story-counter" id="storyCounter">1 / 3</span>
+      <button class="vn-skip" id="storySkipBtn" type="button">略過</button>
+    </div>
+    <div class="vn-box" id="storyBox">
+      <div class="vn-name" id="storySpeaker">序章・異變</div>
+      <div class="vn-text" id="storyText" data-no-i18n></div>
+      <div class="vn-actions">
+        <span class="vn-cue" id="storyCue">▼</span>
+        <button class="primary-btn vn-next" id="storyNextBtn" type="button">繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Lore Overlay -->
+  <div class="overlay" id="victoryOverlay">
+    <div class="modal-card washi-card letter-card victory-card">
+      <div class="victory-badge">結界發動・委託結案</div>
+      <h2 class="victory-title" id="victoryTitle">末班車的紅線</h2>
+      <div class="aftermath-box hidden" id="victoryAftermathBox">
+        <div class="aftermath-label">委託人隔日回報</div>
+        <div id="victoryAftermath"></div>
+      </div>
+      <div class="lore-box">
+        <div class="lore-box-label">百鬼錄檔案</div>
+        <div id="victoryLore"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary-btn" id="closeLoreBtn" type="button">檢視盤面</button>
+        <button class="primary-btn" id="nextLevelBtn" type="button">下一關</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fail / 結界反噬 Overlay -->
+  <!-- 夜巡出發：路線、出發點、今日提燈報酬 -->
+  <div class="overlay" id="nightOverlay">
+    <div class="modal-card washi-card">
+      <div class="modal-header">
+        <h2>夜巡</h2>
+        <button class="icon-btn seal-close nt-help" id="nightHelpBtn" type="button" aria-label="夜巡玩法">？</button>
+        <button class="icon-btn seal-close" id="closeNightBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="washi-scroll">
+        <div class="nr-sec">每夜的報酬<small id="nightBest"></small></div>
+        <div class="nr-route"><div class="nr-rope" id="nightRope"></div><div class="nr-nights" id="nightRoute"></div></div>
+        <div id="nightResume"></div>
+        <div id="nightSetup">
+          <div class="nr-sec">搭檔</div>
+          <button class="nt-partner" id="nightPartner" type="button"></button>
+          <div class="nr-sec">幾更出門</div>
+          <div class="nt-chips" id="nightTiers"></div>
+          <div class="nt-tier-desc" id="nightTierDesc"></div>
+          <div id="nightStartSec"><div class="nr-sec">從哪出發</div><div class="nt-chips" id="nightStarts"></div></div>
+        </div>
+      </div>
+      <div class="nr-foot"><button class="secondary-btn" id="fuBookBtn" type="button"></button><button class="secondary-btn hidden" id="nightQuitBtn" type="button"></button><button class="primary-btn" id="nightGoBtn" type="button">出發</button></div>
+    </div>
+  </div>
+
+  <!-- 夜巡：玩法（第一次打開夜巡自動出現，之後按「？」） -->
+  <div class="overlay nt-sheet" id="nightHowOverlay">
+    <div class="modal-card washi-card">
+      <div class="modal-header">
+        <h2>夜巡玩法</h2>
+        <button class="icon-btn seal-close" id="closeNightHowBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="nt-how washi-scroll" id="nightHowList"></div>
+      <div class="nr-foot"><button class="primary-btn" id="nightHowOk" type="button">知道了</button></div>
+    </div>
+  </div>
+
+  <!-- 夜巡：夜符三選一 -->
+  <div class="overlay nt-scene" id="fuOverlay">
+    <div class="nt-stage">
+      <h2 class="nt-sign">挑一張夜符</h2>
+      <div class="nt-cards" id="fuCards"></div>
+      <button class="nt-reroll hidden" id="fuReroll" type="button"></button>
+      <button class="nt-leave" type="button">先回事務所</button>
+    </div>
+  </div>
+
+  <!-- 夜巡：岔路 -->
+  <div class="overlay nt-scene" id="forkOverlay">
+    <div class="nt-stage">
+      <h2 class="nt-sign" id="forkTitle"></h2>
+      <div class="nt-cards two" id="forkCards"></div>
+      <button class="nt-reroll hidden" id="forkReroll" type="button"></button>
+      <button class="nt-leave" type="button">先回事務所</button>
+    </div>
+  </div>
+
+  <!-- 夜巡：挑搭檔 -->
+  <div class="overlay nt-sheet" id="partnerOverlay">
+    <div class="modal-card washi-card">
+      <div class="modal-header">
+        <h2>帶誰去</h2>
+        <button class="icon-btn seal-close" id="closePartnerBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="nt-skills" id="partnerFilter"></div>
+      <div class="nt-grid washi-scroll" id="partnerGrid"></div>
+      <div class="nt-pinfo" id="partnerInfo"></div>
+      <div class="nr-foot"><button class="primary-btn" id="partnerOk" type="button">就帶牠去</button></div>
+    </div>
+  </div>
+
+  <!-- 夜巡：夜符圖鑑 -->
+  <div class="overlay nt-sheet" id="fuBookOverlay">
+    <div class="modal-card washi-card">
+      <div class="modal-header">
+        <h2>夜符</h2>
+        <button class="icon-btn seal-close" id="closeFuBookBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="nt-fubook washi-scroll" id="fuBookGrid"></div>
+    </div>
+  </div>
+
+  <!-- 點亮提燈（第 3／6 夜） -->
+  <div class="overlay" id="lampOverlay">
+    <div class="modal-card washi-card letter-card victory-card lamp-card">
+      <div class="victory-badge" id="lampBadge"></div>
+      <span class="yl lit big"><b id="lampChar"></b></span>
+      <h2 class="victory-title" id="lampTitle"></h2>
+      <p class="fail-desc" id="lampDesc"></p>
+      <div class="lamp-row" id="lampRow"></div>
+      <div class="nt-pot" id="lampPot"></div>
+      <div class="nt-risk" id="lampRisk"></div>
+      <div class="two-btn">
+        <button class="secondary-btn" id="lampHomeBtn" type="button"></button>
+        <button class="primary-btn" id="lampNextBtn" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 天亮結案（撐過第 9 夜） -->
+  <div class="overlay" id="dawnOverlay">
+    <div class="dawn-sun"></div><div class="dawn-hill"></div>
+    <div class="dawn-head"><h2>天明</h2><p>九夜巡畢・百鬼退散</p></div>
+    <div class="modal-card washi-card letter-card victory-card dawn-card">
+      <div class="dawn-stamp">天明</div>
+      <div class="victory-badge">夜巡結案</div>
+      <div class="dawn-stats">
+        <div><b id="dawnNights"></b>夜</div><div><b id="dawnMiss"></b>失誤</div><div><b id="dawnTime"></b>用時</div>
+      </div>
+      <div class="dawn-gain" id="dawnGain"></div>
+      <div class="dawn-btns">
+        <button class="primary-btn" id="dawnHomeBtn" type="button">收工回家</button>
+        <button class="secondary-btn" id="dawnMoreBtn" type="button">繼續逢魔時<small>不再給勾玉，只比最高夜數</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="failOverlay">
+    <div class="modal-card washi-card letter-card fail-card">
+      <div class="fail-badge">靈火燒盡・結界反噬</div>
+      <h2 class="fail-title">妖怪掙脫了封印</h2>
+      <p class="fail-desc">三盞靈火都燒完了。陣形還留在盤上，補滿靈火後，從閃紅的地方改起。</p>
+      <div class="keep-box hidden" id="failKeep"></div>
+      <div class="unlock-box hidden" id="failUnlock"><div class="no" id="failUnlockNo"></div><div id="failUnlockText"></div></div>
+      <div class="modal-actions single">
+        <button class="secondary-btn hidden" id="reviveBtn" type="button">燒一張續命符</button>
+        <button class="secondary-btn hidden" id="adReviveBtn" type="button">看廣告續命（每次挑戰一次）</button>
+        <button class="primary-btn" id="retryFailBtn" type="button">補滿靈火，繼續佈陣</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Illustrated Rules / 結界法則圖鑑 Modal -->
+  <div class="overlay" id="rulesOverlay">
+    <div class="modal-card washi-card rules-card">
+      <div class="modal-header">
+        <h2>結界法則</h2>
+        <button class="icon-btn seal-close" id="closeRulesBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="rules-body">
+        <div class="rule-hero rule-steps">
+          <div class="rule-step">
+            <svg class="rule-diagram" viewBox="0 0 92 92" width="84" height="84" aria-hidden="true"><rect x="4" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="60" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="4" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="32" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="60" y="32" width="28" height="28" class="rule-grid-demo" /><rect x="4" y="60" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="60" width="28" height="28" class="rule-grid-demo" /><rect x="60" y="60" width="28" height="28" class="rule-grid-demo" /><line x1="4" y1="32" x2="32" y2="32" class="rule-line-demo" /><line x1="4" y1="60" x2="32" y2="60" class="rule-line-demo" /><line x1="4" y1="32" x2="4" y2="60" class="rule-line-demo" /><line x1="32" y1="32" x2="60" y2="32" class="rule-line-demo" /><line x1="32" y1="60" x2="60" y2="60" class="rule-line-demo" /><line x1="60" y1="32" x2="60" y2="60" class="rule-line-demo" /></svg>
+            <div class="rule-hero-text">
+              <strong>一、點格子，紅線自己圍</strong>
+              <p data-i18n>點一下＝圈進來，再點一下＝標記不圈，第三下清掉。妖怪一定在裡面，開局已經幫你圈好；有「避」字的貓一定在外面，小心別把牠們圈進去。</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <svg class="rule-diagram" viewBox="0 0 92 92" width="84" height="84" aria-hidden="true"><rect x="4" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="60" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="4" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="32" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="60" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="4" y="60" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="60" width="28" height="28" class="rule-grid-demo" /><rect x="60" y="60" width="28" height="28" class="rule-grid-demo" /><line x1="4" y1="32" x2="32" y2="32" class="rule-line-demo" /><line x1="4" y1="60" x2="32" y2="60" class="rule-line-demo" /><line x1="4" y1="32" x2="4" y2="60" class="rule-line-demo" /><line x1="32" y1="32" x2="60" y2="32" class="rule-line-demo" /><line x1="32" y1="60" x2="60" y2="60" class="rule-line-demo" /><line x1="60" y1="32" x2="88" y2="32" class="rule-line-demo" /><line x1="60" y1="60" x2="88" y2="60" class="rule-line-demo" /><line x1="88" y1="32" x2="88" y2="60" class="rule-line-demo" /><text x="46" y="47" class="rule-num-demo">2</text><text x="74" y="47" class="rule-num-demo">3</text><text x="18" y="19" class="rule-num-demo">1</text><text x="74" y="75" class="rule-num-demo">1</text></svg>
+            <div class="rule-hero-text">
+              <strong>二、數字＝這格四邊有幾條紅線</strong>
+              <p data-i18n>有圈、沒圈的格子<strong>都要算</strong>，盤面最外緣那條邊也算。條數對了，符紙就會蓋章。符紙下面的小點：實心是已經有的線，空心是還缺的，紅色是多出來的。</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <svg class="rule-diagram" viewBox="0 0 92 92" width="84" height="84" aria-hidden="true"><rect x="4" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="4" width="28" height="28" class="rule-grid-demo in" /><rect x="60" y="4" width="28" height="28" class="rule-grid-demo" /><rect x="4" y="32" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="60" y="32" width="28" height="28" class="rule-grid-demo in" /><rect x="4" y="60" width="28" height="28" class="rule-grid-demo" /><rect x="32" y="60" width="28" height="28" class="rule-grid-demo in" /><rect x="60" y="60" width="28" height="28" class="rule-grid-demo" /><line x1="32" y1="4" x2="60" y2="4" class="rule-line-demo" /><line x1="32" y1="4" x2="32" y2="32" class="rule-line-demo" /><line x1="60" y1="4" x2="60" y2="32" class="rule-line-demo" /><line x1="32" y1="32" x2="32" y2="60" class="rule-line-demo" /><line x1="60" y1="32" x2="88" y2="32" class="rule-line-demo" /><line x1="60" y1="60" x2="88" y2="60" class="rule-line-demo" /><line x1="88" y1="32" x2="88" y2="60" class="rule-line-demo" /><line x1="32" y1="88" x2="60" y2="88" class="rule-line-demo" /><line x1="32" y1="60" x2="32" y2="88" class="rule-line-demo" /><line x1="60" y1="60" x2="60" y2="88" class="rule-line-demo" /></svg>
+            <div class="rule-hero-text">
+              <strong>三、圈起來的要連成一塊</strong>
+              <p data-i18n>中間不能有洞，也不能只有角碰到角。每張符紙都蓋章之後，按<strong>結界發動</strong>就過關。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rule-item rule-think">
+          <div>
+            <div class="rule-item-title">卡住的時候，從這裡看</div>
+            <div class="rule-item-desc"><div data-i18n><strong>0</strong>：它四邊都沒有線，旁邊的格子跟它一樣，通常全都不圈。</div><div data-i18n><strong>角落的 3</strong>：一定要圈，不圈湊不到 3 條。</div><div data-i18n><strong>角落的 1</strong>：一定不圈，圈了至少 2 條。</div><div data-i18n>還是看不出來，就按「天眼通」，它會說明原因。</div></div>
+          </div>
+        </div>
+
+        <h3 class="rule-sec">盤面上的其他東西</h3>
+        <div class="rule-grid">
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconYokai"></div>
+            <div>
+              <div class="rule-item-title">妖怪</div>
+              <div class="rule-item-desc" data-i18n>開局就幫你圈好了，不用再點。有的妖怪很大，會佔好幾格。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconCat"></div>
+            <div>
+              <div class="rule-item-title">墨丸和紙貓（避）</div>
+              <div class="rule-item-desc" data-i18n>一定留在紅線外面，開局就幫你標好了。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconTorii"></div>
+            <div>
+              <div class="rule-item-title">鳥居（金色門框）</div>
+              <div class="rule-item-desc" data-i18n>紅線<strong>一定要走</strong>這條邊：兩側的格子一個圈、一個不圈。在盤面最外緣的話，裡面那格一定要圈。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconWater"></div>
+            <div>
+              <div class="rule-item-title">水流（青色 ✕）</div>
+              <div class="rule-item-desc" data-i18n>這條邊<strong>不能有</strong>紅線：兩側的格子要嘛都圈，要嘛都不圈。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconFox"></div>
+            <div>
+              <div class="rule-item-title">狐面符（紫色 ≠）</div>
+              <div class="rule-item-desc" data-i18n>它在說謊。紅線條數幾條都行，就是<strong>不能等於</strong>它寫的數字。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconLink"></div>
+            <div>
+              <div class="rule-item-title">紅繩</div>
+              <div class="rule-item-desc" data-i18n>綁在一起的兩格，<strong>要圈就一起圈</strong>。繩子中間斷掉的（紫色）相反：<strong>一個圈、一個不圈</strong>。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box rule-icon-seal" aria-hidden="true">術</div>
+            <div>
+              <div class="rule-item-title">妖術</div>
+              <div class="rule-item-desc" data-i18n>有些妖怪會多加一條規矩，寫在盤面上方，點一下看完整說明。每日急件與夜巡可能一次出現兩隻妖怪，兩條規矩都要做到。</div>
+            </div>
+          </div>
+        </div>
+        <details class="rule-more-box">
+          <summary>失誤、朱印、記號筆與道具</summary>
+          <div class="rule-grid">
+          <div class="rule-item">
+            <div class="rule-icon-box" id="ruleIconFlame"></div>
+            <div>
+              <div class="rule-item-title">失誤、靈火與天眼通</div>
+              <div class="rule-item-desc" data-i18n>紅線連成一塊、但還有規則沒做到就發動，<strong>算一次失誤</strong>，會拿不到「一次封好」的獎勵。天眼通前 5 話不限次數，之後每關免費一次，再用要 30 勾玉；用過就不算「一次封好」。<strong>每日急件與夜巡</strong>按下發動才知道對不對。<strong>靈火只有夜巡才有</strong>：三盞，失誤一次滅一盞，點燈才補滿，滅光這一趟就結束。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box rule-icon-seal" aria-hidden="true">印</div>
+            <div>
+              <div class="rule-item-title">每日急件的朱印</div>
+              <div class="rule-item-desc" data-i18n>每日急件第一次封印時結算朱印：發動失敗與天眼通各算一次失誤，<strong>零失誤 3 枚、兩次以內 2 枚、其餘 1 枚</strong>。退出重來不會清掉失誤，重玩也不改成績。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box rule-icon-seal" aria-hidden="true">記</div>
+            <div>
+              <div class="rule-item-title">記號筆（盤面左下角・第 5 話解鎖）</div>
+              <div class="rule-item-desc" data-i18n>第 5 話解鎖。切到「記號」之後，點空格會留下<strong>？</strong>（還在猜），再點變成<strong>釘子</strong>（已確定，墨筆塗不到）；點符紙可以把數過的劃掉。記號只給自己看，不影響過關。</div>
+            </div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-icon-box rule-icon-seal" aria-hidden="true">具</div>
+            <div>
+              <div class="rule-item-title">道具（主線用不到）</div>
+              <div class="rule-item-desc" data-i18n><strong>身代紙人</strong>替你擋下一次失誤；<strong>照膽鏡</strong>告訴你現在塗錯幾格；<strong>淨鹽</strong>把塗錯的格子洗回空白。到事務所「道具」分頁補貨。</div>
+            </div>
+          </div>
+        </div>
+        </details>
+      </div>
+      <div class="rules-actions">
+        <button class="secondary-btn" id="replayTutorialBtn" type="button">重看新手教學</button>
+        <button class="primary-btn" id="confirmRulesBtn" type="button">明白了，開始佈陣</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select / 百鬼圖鑑 Modal -->
+  <div class="overlay" id="levelsOverlay">
+    <div class="modal-card washi-card zukan-card">
+      <div class="modal-header">
+        <h2 id="zukanHeaderTitle">百鬼圖鑑</h2>
+        <button class="icon-btn seal-close" id="closeLevelsBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="zukan-progress" id="zukanProgress"></div>
+      <div class="zukan-claim hidden" id="zukanClaim"></div>
+      <div class="zukan-tabs washi-tabs">
+        <button class="zukan-tab washi-tab active" id="tabGalleryBtn" type="button">妖怪</button>
+        <button class="zukan-tab washi-tab" id="tabLevelsBtn" type="button">封印案件</button>
+        <button class="zukan-tab washi-tab" id="tabClientsBtn" type="button">委託人</button>
+        <button class="zukan-tab washi-tab" id="tabStoryBtn" type="button">劇情回顧</button>
+      </div>
+      <div class="yokai-gallery washi-scroll" id="yokaiGallery"></div>
+      <div class="yokai-detail-box hidden" id="yokaiDetailBox"></div>
+      <div class="zk-scrim" id="zkScrim"></div>
+      <div class="level-list washi-scroll hidden" id="levelList"></div>
+      <div class="client-book washi-scroll hidden" id="clientBook"></div>
+      <div class="story-archive washi-scroll hidden" id="storyArchive"></div>
+    </div>
+  </div>
+
+  <!-- Daily Omikuji (百鬼御神籤) Modal -->
+  <div class="overlay" id="omikujiOverlay">
+    <div class="modal-card washi-card omikuji-card">
+      <div class="modal-header">
+        <h2>百鬼御神籤</h2>
+        <button class="icon-btn seal-close" id="closeOmikujiBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="omikuji-body">
+        <div class="omikuji-rank" id="omikujiRank">大吉</div>
+        <p class="omikuji-poem" id="omikujiPoem"></p>
+        <div class="omikuji-reward" id="omikujiReward"></div>
+        <p class="omikuji-cat" id="omikujiCat"></p>
+      </div>
+      <button class="primary-btn omikuji-ok-btn" id="omikujiOkBtn" type="button">收下今日運勢</button>
+    </div>
+  </div>
+
+  <div class="global-toast" id="globalToast" aria-live="polite"></div>
+
+  <script src="levels.js?v=39"></script>
+  <script src="gaiden.js?v=19"></script>
+  <script src="clients.js?v=1"></script>
+  <script src="solver.js?v=31"></script>
+  <script src="generator.js?v=25"></script>
+  <script src="daily.js?v=22"></script>
+  <script src="night.js?v=2"></script>
+  <script src="night-art.js?v=3"></script>
+  <script src="poke-sfx.js?v=2"></script>
+  <script src="audio.js?v=23"></script>
+  <script src="platform.js?v=5"></script>
+  <script src="game.js?v=166"></script>
+  <script src="cloud.js?v=3"></script>
+  <script src="i18n/en.js?v=95"></script>
+  <script src="i18n/ja.js?v=94"></script>
+  <script src="i18n/i18n.js?v=7"></script>
+</body>
+</html>
