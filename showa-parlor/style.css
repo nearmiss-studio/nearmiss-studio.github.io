@@ -1299,6 +1299,11 @@ html[data-lang="en"] .draft-card.relic .draft-txt > span:not(.fam-row) { font-si
 .tour-overlay.hands-on .tour-spotlight { animation: handsOnPulse 1.1s ease-in-out infinite; }
 .tour-overlay.hands-on .tour-title { margin-bottom: 0; }
 .tour-overlay.hands-on .tour-body { margin: 5px 0 0; }
+/* 有人在講話：左邊立繪，右邊台詞 */
+.tour-face { position: absolute; left: 10px; top: 12px; width: 84px; height: 105px; }
+.tour-face.hidden { display: none; }
+.tour-card.talk { min-height: 130px; padding-left: 106px; }
+.tour-card.talk .tour-title { font-size: 17px; }
 .tour-body:empty { display: none; }
 .cm-part { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
 .cm-part:empty { display: none; }
@@ -5576,6 +5581,12 @@ html[data-lang="en"] .auto-fire-btn.speed-tab { right: 74px; }
 .end-debt em { margin-left: auto; font-style: normal; }
 .end-debt.paid em { color: #a5332a; }
 #endFeat.fresh { cursor: pointer; }
+/* 打不過：兩顆鈕直接到齒輪、彈珠頁；買得起的底色亮起來 */
+#endFeat.stuck { gap: 8px; padding: 0; background: none; }
+#endFeat.stuck button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 8px; font-family: inherit; text-align: left; color: #241912; background: #ecd9b0; border: 2px solid #160e0a; border-radius: 4px; box-shadow: 0 3px 0 #160e0a; cursor: pointer; }
+#endFeat.stuck button.can { background: #f0c649; }
+#endFeat.stuck button:active { transform: translateY(3px); box-shadow: none; }
+#endFeat.stuck small { display: flex; align-items: center; gap: 4px; font-size: 14px; color: #4f3c2d; }
 .show-tray.tight { padding-top: 10px; }
 .show-tray.tight .draft-sign { margin-bottom: 12px; }
 .show-tray.tight .end-scene { aspect-ratio: 800 / 190; }

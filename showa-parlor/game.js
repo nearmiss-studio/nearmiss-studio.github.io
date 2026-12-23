@@ -1055,6 +1055,7 @@
         { win: ['「你的台子聲音很正。打完別急著走，我有東西給你。」', '「いい音の台だ。終わったら待ちな。渡す物がある。」', '"Your board rings true. Wait after. I have something."'],
           lose: ['「打不準沒關係，練就會了。打完等我，我有東西給你。」', '「下手でもいい、慣れだよ。終わったら渡す物がある。」', '"You\'ll learn with practice. Wait after. I have something."'] }
       ],
+      met: ['「又是我。我釘了五十年的釘子，光聽聲音就知道台子好不好。」|「讓珠子多撞幾下，撞給我聽聽看。」', '「また会ったね。釘を打って五十年、音で台の良し悪しが分かるよ。」|「玉をたくさん当てて、聞かせておくれ。」', '"Me again. Fifty years of nails. I can judge a board by its sound."|"Let the balls hit plenty. I want to listen."'],
       again: ['「我耳朵又癢了，再撞幾下給我聽！」', '「また聞きたくなった。カンカン鳴らしておくれ！」', '"My ears are itching again. Make it ring!"'],
       end: [
         ['「我剛學釘釘子的時候，十根有九根是歪的。」', '「習い始めの頃は、十本打てば九本は曲がってた。」', '"When I was learning, nine nails out of ten went in crooked."'],
@@ -1108,7 +1109,7 @@
   // 這次見面要說的話
   function patronSay(id) {
     const st = patronSt(id), p = PATRONS[id];
-    const t = patronGifted(id) ? p.again : st.n === 0 ? p.talk[0] : p.talk[Math.min(2, st.n)][st.last === 'win' ? 'win' : 'lose'];
+    const t = patronGifted(id) ? p.again : st.n === 0 ? (id === 'nail' && save.nailMet ? p.met : p.talk[0]) : p.talk[Math.min(2, st.n)][st.last === 'win' ? 'win' : 'lose'];
     return L(...t).split('|');
   }
   const patronName = id => L(PATRONS[id].zh, PATRONS[id].ja, PATRONS[id].en);
@@ -4024,8 +4025,8 @@
   const FEATURES = [
     { id: 'nudge', at: 1, zh: ['拍台', '珠子值錢時點盤面，它會往正中央滾'], ja: ['台叩き', '玉が高くなったら盤面をタップ。真ん中へ寄る'], en: ['Nudge', 'Ball worth a lot? Tap the board to steer it to the center'] },
     { id: 'link', at: 2, zh: ['注連連動', '相鄰異種零件牽繩，連撞觸發接力'], ja: ['注連連動', '隣り合う別部品を縄で繋ぎ連続発動'], en: ['Rope Relay', 'Link different adjacent parts to echo'] },
-    { id: 'upgrades', at: 3, go: 'shop:upgrades', zh: ['齒輪改造', '花金錠，永久變強'], ja: ['歯車改造', '金塊でずっと強くなる'], en: ['Upgrades', 'Spend ingots, stay stronger for good'] },
-    { id: 'marbles', at: 4, go: 'shop:marbles', zh: ['彈珠收藏', '換一顆珠，換一種打法'], ja: ['玉コレクション', '玉を替えると、打ち方も変わる'], en: ['Marbles', 'New marble, new playstyle'] },
+    { id: 'upgrades', at: 3, go: 'shop:upgrades', cond: () => !!save.shopEarly, zh: ['齒輪改造', '花金錠，永久變強'], ja: ['歯車改造', '金塊でずっと強くなる'], en: ['Upgrades', 'Spend ingots, stay stronger for good'] },
+    { id: 'marbles', at: 4, go: 'shop:marbles', cond: () => !!save.shopEarly, zh: ['彈珠收藏', '換一顆珠，換一種打法'], ja: ['玉コレクション', '玉を替えると、打ち方も変わる'], en: ['Marbles', 'New marble, new playstyle'] },
     { id: 'daily', at: 5, go: 'challenge', zh: ['每日番付', '每天換一張新台，過了有賞'], ja: ['本日の番付', '毎日ちがう台。クリアで賞金'], en: ['Daily Board', 'A new board every day, with a prize'] },
     { id: 'versus', at: 6, go: 'versus', cond: () => !!(save.ladder && save.ladder.games), zh: ['天下一番', '兩個人，搶同一張台'], ja: ['天下一番', '一台を二人で奪い合う'], en: ['Versus', 'Two players fight over one board'] },
     { id: 'relics', at: 7, zh: ['小物', '過波可以挑，效果留到這局結束'], ja: ['縁起物', '波クリアで選べる。効果はこの回ずっと'], en: ['Relics', 'Pick one after a wave. It lasts all run'] },
@@ -12031,6 +12032,11 @@
       const b = hubContent.getBoundingClientRect(), top = Math.max(r.top, b.top), bottom = Math.min(r.bottom, b.bottom);
       r = { left: r.left, top, width: r.width, height: Math.max(0, bottom - top) };
     }
+    const tags = el && el.id === 'draftChoices' ? [...el.querySelectorAll('.draft-sect')] : [];
+    if (tags.length) { // 流派牌子掛在卡片下緣外面，一起亮
+      const bottom = Math.max(r.bottom, ...tags.map(x => x.getBoundingClientRect().bottom));
+      r = { left: r.left, top: r.top, width: r.width, height: bottom - r.top };
+    }
     placeTour(r, tourSpotlight, tourCard);
   }
   function placeTour(r, tourSpotlight, tourCard) {
@@ -12076,7 +12082,10 @@
   function renderTourStep() {
     const steps = currentTourSteps();
     const st = steps[tourStepIdx] || steps[0];
-    if (tourStepTag) tourStepTag.textContent = steps.length > 1 ? `${tourStepIdx + 1} / ${steps.length}` : '';
+    if (tourStepTag) tourStepTag.textContent = st.who || (steps.length > 1 ? `${tourStepIdx + 1} / ${steps.length}` : '');
+    const face = document.getElementById('tourFace'), faced = !!(st.face && window.drawStoryPortrait && window.drawStoryPortrait(face, st.face));
+    if (face) face.classList.toggle('hidden', !faced); // 有人在講話的那一步，左邊放立繪
+    tourCard.classList.toggle('talk', faced);
     if (tourTitle) tourTitle.textContent = st.title;
     setTips(tourBody, st.body);
     renderCoachExtra(tourExtra, st.extra || '');
@@ -12624,6 +12633,10 @@
     { id: 'draft', draft: true, when: () => true, steps: () => [
       { target: '#draftChoices', title: L('過波了，挑一張帶走', '波クリア！1枚もらおう', 'Wave cleared! Take one'), body: L('零件會放進下面的零件欄', '部品は下の部品欄に入る', 'Parts go to your tray below') }
     ] },
+    // 流派第一次出現：還沒選派、補給上掛著兩塊牌子時，釘師傅來講；老玩家（看過 sect2）不補講
+    { id: 'sect1', draft: true, when: r => !SECTS[r.sect] && !tourSeen('sect2') && (r.offer || []).some(p => sectTag(p)), steps: () => [
+      { target: '#draftChoices', face: PATRONS.nail.face, who: patronName('nail'), title: L('「同一種零件多裝幾個，才會賺。」', '「同じ部品を集めると稼げるよ。」', '"Stack one kind of part. That\'s what pays."'), body: L('「有牌子的挑一張，之後我多留同一種給你。」', '「札付きを1枚選びな。次から同じ種類を回すよ。」', '"Pick one with a tag. I\'ll save you more like it."') }
+    ] },
     { id: 'sect2', draft: true, when: r => !!SECTS[r.sect] && (r.offer || []).some(p => sectTag(p)), steps: () => [
       { target: '.draft-sect', title: L('這張配你手上的零件', '今の部品と相性がいい札', 'This one fits your parts'), body: L('點牌子，看怎麼湊', '札を押すと、そろえ方が見える', 'Tap the tag to see the build') }
     ] },
@@ -12679,6 +12692,7 @@
     const t = RUN_TOURS.find(x => !!x.draft === drafting && !tourSeen(x.id) && x.when(run) && x.steps().some(tourVisible));
     if (!t) return;
     if (!drafting) run.tourWave = run.wave;
+    if (t.id === 'sect1') save.nailMet = 1; // 之後她以常客身分來，第一句改成「又是我」
     tourMark(t.id);
     startTour(t.steps());
   }
@@ -13919,6 +13933,48 @@
   // 結算的獎勵廣告：一般是獎勵 x2；拿到的是退票時只補到原價，不能輸了還倒賺
   const doubleAdText = () => run && run.adFullRefund ? L('看廣告全額退票', '広告で全額返金', 'Watch Ad: Full Refund') : L('看廣告金錠 ×2', '広告で金塊 ×2', 'Watch Ad: 2x Ingots');
 
+  // 前三區打不過：結算直接放「齒輪改造」「換彈珠」兩顆鈕。同一關連輸 2 次，還沒開放的也提早開
+  const STUCK_STAGES = 9;
+  function stuckNote(won) {
+    if (won) { save.stuck = null; return; }
+    const same = save.stuck && save.stuck.s === run.stage.id;
+    save.stuck = { s: run.stage.id, n: same ? save.stuck.n + 1 : 1 };
+    if (save.stuck.n >= 2 && run.stage.id > 0 && run.stage.id < STUCK_STAGES) save.shopEarly = 1;
+  }
+  // 每顆鈕：最便宜、還能買的那一樣和它的價錢
+  function stuckShops() {
+    if (!run || run.mode !== 'campaign' || run.stage.id >= STUCK_STAGES) return [];
+    const low = list => list.sort((a, b) => a.cost - b.cost)[0], out = [];
+    const gear = low(UPGRADES.filter(u => (save.upgrades[u.id] || 0) < u.max).map(u => ({ u, cost: upgradeCost(u, save.upgrades[u.id] || 0) })));
+    const ball = low(MARBLES.filter(m => !save.unlockedMarbles.includes(m.id)).map(m => ({ m, cost: m.price })));
+    if (gear && featureOn('upgrades')) out.push({ id: 'upgrades', go: 'shop:upgrades', ...gear, name: L('齒輪改造', '歯車改造', 'Upgrades') });
+    if (ball && featureOn('marbles')) out.push({ id: 'marbles', go: 'shop:marbles', ...ball, name: L('換彈珠', '玉を替える', 'Marbles') });
+    return out;
+  }
+  function paintStuckShops(box) {
+    const list = stuckShops();
+    box.classList.toggle('stuck', !!list.length);
+    if (!list.length) return false;
+    box.classList.remove('hidden', 'fresh');
+    box.innerHTML = '';
+    list.forEach(x => {
+      const b = document.createElement('button'), cv = document.createElement('canvas');
+      b.type = 'button';
+      b.className = x.cost <= save.gems ? 'can' : '';
+      cv.width = cv.height = 144;
+      if (x.u) drawUpgradeIcon(cv, x.u.id); else { const c = cv.getContext('2d'); c.scale(3, 3); drawMarbleShowa(c, x.m, 24, 24, 17); }
+      b.appendChild(cv);
+      b.insertAdjacentHTML('beforeend', `<span><b>${escHtml(x.name)}</b><small><i class="pu ingot"></i>${x.cost}</small></span>`);
+      b.addEventListener('click', () => {
+        if (!save.featSeen.includes(x.id)) save.featSeen.push(x.id); // 已經帶進去看了，不再跳開放卡
+        persist();
+        leaveToHub(x.go);
+      });
+      box.appendChild(b);
+    });
+    return true;
+  }
+
   // 破產時給一句「這一局可以改什麼」：只看這局真的發生的事，從最要緊的挑；跟上次同一句就換下一句
   function failTips() {
     const out = [], add = (id, ...t) => out.push({ id, t });
@@ -13932,7 +13988,9 @@
     if (tot >= 5 && side >= tot * 0.45) add('side', `${side} 顆掉進兩側，用導板推回中間`, `${side} 玉が端へ。導き板で中央へ`, `${side} went to the sides. Use a Guide Plank`);
     if (on.length >= 4 && !on.some(p => (p.level || 1) >= 2)) add('star', '零件全是 ★1，同款疊上去會升星', 'パーツが全部★1。同じ物を重ねて強化', 'All parts are ★1. Stack the same part to star up');
     if (playOn('link') && on.length >= 3 && !run.linksHit) add('link', '把不同的零件裝在隔壁，會牽繩連動', '違うパーツを隣に置くと縄で連動', 'Put different parts side by side to link them');
-    if (featureOn('upgrades') && !run.week) {
+    if (stuckShops().length) { // 下面已經有鈕，不再用文字講一次
+      add('layout', '換個擺法，或先去變強', '配置を変えるか、先に強化しよう', 'Try another layout, or power up first');
+    } else if (featureOn('upgrades') && !run.week) {
       const can = UPGRADES.some(u => (save.upgrades[u.id] || 0) < u.max && upgradeCost(u, save.upgrades[u.id] || 0) <= save.gems);
       add('gear', can ? '金錠夠了，去升一級齒輪改造' : '變強：商店 → 齒輪改造', can ? '金塊が足りる。歯車改造を上げよう' : '強化：売店 → 歯車改造', can ? 'You can afford a gear upgrade' : 'Get stronger: Shop → Upgrades');
     } else add('layout', '換個擺法試試，或先打第壹關賺門票', '配置を変えて再挑戦、または第壱関で稼ごう', 'Try another layout or farm Stage 1');
@@ -13956,6 +14014,7 @@
     if (run.mode === 'campaign' && !run.coachStep) { // 店面的常客會聊到這一局
       save.lastRun = { s: run.stage.id, won: !!won, near: !won && run.cash >= currentWaveBill() * 0.8, t: Date.now() };
       hubGreet = true;
+      stuckNote(won);
     }
     let reward = 0;
     const shortfall = won ? 0 : Math.max(0, Math.round(currentWaveBill() - run.cash));
@@ -14109,6 +14168,8 @@
           : nx ? `${uiIcon('lock')}<div><b>${escHtml(nx.name)}</b><small>${escHtml(L(`${nx.where}開放`, `${nx.where}で開放`, nx.where))}</small></div>` : '';
         box.classList.toggle('fresh', !!fresh);
         box.classList.toggle('hidden', run.mode !== 'campaign' || (!fresh && !nx));
+        box.classList.remove('stuck');
+        if (!won) paintStuckShops(box);
       }
     }
     run.conquerBonus = conquerInfo ? conquerInfo.amt : 0;
@@ -23013,7 +23074,9 @@
       });
     });
   }
-  modalHubBtn.addEventListener('click', () => {
+  modalHubBtn.addEventListener('click', () => leaveToHub());
+  // 結算離開：回主頁，或直接到商店的某一頁
+  function leaveToHub(go) {
     queueIngotFly();
     logFlush();
     runWithMidgameAd(() => {
@@ -23021,10 +23084,10 @@
         hubStageView = (run && run.mode !== 'campaign') ? 'challenge' : 'parlor';
         if (hubStageView === 'parlor') parlorDisplayCh = null;
         run = null;
-        renderHub();
+        if (go) featureGo(go); else renderHub();
       });
     });
-  });
+  }
   // 剛開放的功能：點那一條直接回店裡看
   document.getElementById('endFeat').addEventListener('click', e => { if (e.currentTarget.classList.contains('fresh')) modalHubBtn.click(); });
   modalNextBtn.addEventListener('click', () => {
@@ -23179,7 +23242,7 @@
     globalThis.__SHOWA_HEADLESS.api = {
       loginBonusDue, getTodayKey, starterSwapReady, swapStarterParts, stepPayoff, nudgeAim, partIntroTick, partIsNew, drawPartDemo, guidePages, renderGuide: typeof renderGuide === 'function' ? renderGuide : null, moveLesPlan, moveLesStart, moveLesStep, moveLesResult, moveLesTrack, moveLuckyPegs, ladderTierHtml,
       QUESTS, questRoll, questDone, weekStamp, weekStampMark, weekStampClaim, weekStampReady, weekStampReward, weekMonday, runKeep, runSnap, runForget, resumeRun, RUN_KEY, checkDraft: () => run && run.offer,
-      failTips, failTip, BILL_TIERS, billTierCan, billTierReward, stageSeal, regionSeal, vsCosItem, vsCosOwned, challengeOpen, logRun, logAdd, logRead, logFlush, KAMON,
+      failTips, failTip, stuckNote, stuckShops, BILL_TIERS, billTierCan, billTierReward, stageSeal, regionSeal, vsCosItem, vsCosOwned, challengeOpen, logRun, logAdd, logRead, logFlush, KAMON,
       get run() { return run; },
       startVersus,
       openVsReview,
