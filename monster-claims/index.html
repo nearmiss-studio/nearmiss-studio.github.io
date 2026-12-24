@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="./theme.css?v=9" />
   <link rel="stylesheet" href="./comic.css?v=29" />
   <link rel="stylesheet" href="./decor.css?v=6" />
-  <link rel="stylesheet" href="./play.css?v=5" />
+  <link rel="stylesheet" href="./play.css?v=6" />
+  <link rel="stylesheet" href="./feedback.css?v=1" />
   <link rel="canonical" href="https://nearmiss-studio.github.io/monster-claims/" />
   <meta name="description" content="扮演魔王城理賠專員，用條款打臉魔物、抓出偽造的單據。瀏覽器直接玩。" />
   <meta property="og:type" content="website" />
@@ -157,6 +158,8 @@
   </svg>
 
   <!-- 固定 450×800（與手機 720×1280 同為 9:16）的遊戲畫面，依視窗等比縮放 -->
+  <!-- game.js 的 fitFrame() 同一條算式：先算一次，慢網路時才不會先看到放大跑版的首頁 -->
+  <script>(function (s, r) { r.setProperty("--s", s); r.setProperty("--fh", Math.min(980, innerHeight / s) + "px"); })(Math.min(innerWidth / 450, innerHeight / 800), document.documentElement.style);</script>
   <div id="frame">
   <div class="app">
     <!-- 極簡頂部 HUD -->
@@ -452,6 +455,8 @@
   <script src="./i18n/en.js?v=46"></script>
   <script src="./i18n/ja.js?v=46"></script>
   <script src="./i18n/ko.js?v=46"></script>
-  <script src="./game.js?v=103"></script>
+  <script src="./game.js?v=104"></script>
+  <script src="./feedback-core.js?v=1"></script>
+  <script src="./feedback.js?v=1"></script>
 </body>
 </html>
