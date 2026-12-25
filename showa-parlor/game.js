@@ -18750,15 +18750,22 @@ openAccountSheet();
 }
 
 
+
 let cloudSaveAt=0;
+let cloudBest=null;
 async function cloudSavePush(force=false){
 if(!netHasServer()||!authLinked()||FULL_TEST||globalThis.__SHOWA_HEADLESS)return false;
 const now=Date.now();
 if(!force&&now-cloudSaveAt<30000)return false;
 cloudSaveAt=now;
 try{
+if(!force){
+if(cloudBest===null)await cloudSavePull(false);
+if(cloudBest===null||(save.clearedStages||[]).length<cloudBest)return false;
+}
 const data={...save};delete data._sig;
 await ladderRpc('sp_save_put',{p_data:data,p_cleared:(save.clearedStages||[]).length});
+cloudBest=(save.clearedStages||[]).length;
 return true;
 }catch(_){return false;}
 }
@@ -18766,9 +18773,15 @@ async function cloudSavePull(forceRestore=false){
 if(!netHasServer()||!authLinked()||FULL_TEST||globalThis.__SHOWA_HEADLESS)return false;
 try{
 const res=await ladderRpc('sp_save_get');
+if(res&&!res.found)cloudBest=0;
 if(!res||!res.found||!res.data||typeof res.data!=='object')return false;
 const localCleared=(save.clearedStages||[]).length;
 const cloudCleared=Number(res.cleared)||(Array.isArray(res.data.clearedStages)?res.data.clearedStages.length:0);
+cloudBest=cloudCleared;
+if(!forceRestore&&localCleared>0&&localCleared<cloudCleared&&!run&&!document.hidden){
+authNotice=L(`雲端過了 ${cloudCleared} 關，這支手機只有 ${localCleared} 關。要留哪一份？`,`クラウドは${cloudCleared}台、この端末は${localCleared}台クリア。どちらを残しますか？`,`Cloud: ${cloudCleared} stages cleared. This phone: ${localCleared}. Which one to keep?`);
+openAccountSheet();
+}
 if(!forceRestore&&!(localCleared===0&&cloudCleared>0))return false;
 if(run)return false;
 const merged={...defaultSave(),...res.data};
@@ -24012,7 +24025,7 @@ payBest,spawnLanding,landShown,landNote,
 startStage,stepPhysics,launchFromPlunger,STAGES,stageEntryFee,failRefund,stage0FarmReward,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
 coachPlaced,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,
 
-addSteamPins,RELICS,RELIC_UP_DESC,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn},nudgeCabinet,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,NUDGE_JP,NUDGE_JP_T,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
+addSteamPins,RELICS,RELIC_UP_DESC,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn},storyFace,nudgeCabinet,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,NUDGE_JP,NUDGE_JP_T,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
 AD_TV,adTvReward,adTvLeft,adTvGrant,STAGE_ENTRY_FEES,
 getWeekConfig,weekInfo,weekState,WEEK_RULES,WEEK_FIT,WEEK_REWARDS,WEEK_UPS,WEEK_WAVES,WEEK_BILLS,finishRun,checkWaveAdvance,PASS,
 MARBLES,GIFT_MARBLES,MARBLE_LV_MAX,MARBLE_LV_BONUS,marbleLv,marbleUpCost,tunedMarble,SOULS,SOUL_SLOTS,SOUL_USES,marbleUses,soulOwned,soulFit,soulToggle,souledMarble,vsMySouls,vsSoulSanitize,vsMarble
