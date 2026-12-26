@@ -1224,14 +1224,14 @@ return pool[Math.floor(Math.random()*pool.length)];
 
 function guestLevel(id,cleared=(save.clearedStages||[]).length){
 const k=Math.max(0,Math.min(1,(cleared-6) / 24)),mix=(a,b)=>a+(b-a)*k;
-return{hidden:true,zh:PATRONS[id].zh,ja:PATRONS[id].ja,en:PATRONS[id].en,smart:mix(0.3,1),think:[55,120],gap:[110,220],syn:0.5,
-upgrade:mix(0.5,2.5),skip:mix(0.2,0),aimErr:mix(0.2,0.06),val:{[GUESTS[id].sig]:14}};
+return{hidden:true,zh:PATRONS[id].zh,ja:PATRONS[id].ja,en:PATRONS[id].en,smart:Math.min(1,mix(0.7,1.4)),think:[55,120],gap:[110,220],syn:1,
+upgrade:mix(1.2,3.2),skip:0,aimErr:mix(0.14,0.022),parts:Math.round(mix(2,3)),val:{[GUESTS[id].sig]:14}};
 }
 function startGuest(id,stageId){
 const mine=vsMyLoadout();
 VS_BOT_LEVELS.guest=guestLevel(id);
-vsNextGuest={id,prize:guestPrize()};
-try{startVersus(stageId,null,'guest',[mine,mine.slice()],[vsMySouls(),{}]);}finally{vsNextGuest=null;}
+vsNextGuest={id,prize:guestPrize(),parts:VS_BOT_LEVELS.guest.parts};
+try{startVersus(stageId,null,'guest',[mine,mine.slice()],[vsMySouls(),vsMySouls()]);}finally{vsNextGuest=null;}
 }
 function guestOver(champ){
 const g=run.vs.guest,st=guestSt();
@@ -11931,14 +11931,16 @@ return{rate:hit.length?hit[hit.length-1][1]:0,next:bill>0&&CASH_BONUS[hit.length
 const canCloseEarly=()=>!!(run&&run.mode==='campaign'&&!run.vs&&!run.week&&!run.gameOver&&!run.coachStep&&run.inDraft&&run.wave<run.stage.bills.length&&run.cash>=finalBill());
 function closeEarly(){
 if(!canCloseEarly())return false;
+run.inDraft=false;
+run.offer=null;
+draftModal.classList.add('hidden');
+playClearShow(boardLooks(),[],()=>{
 const skip=run.stage.bills.length-run.wave;
 save.dailyStats.wavesCleared=(save.dailyStats.wavesCleared||0)+skip;
 save.stats.waves=(save.stats.waves||0)+skip;
 run.wave=run.stage.bills.length;
-run.inDraft=false;
-run.offer=null;
-draftModal.classList.add('hidden');
 finishRun(true);
+});
 return true;
 }
 function currentWaveBill(){
@@ -11984,6 +11986,7 @@ return(h>>>0).toString(36);
 function runForget(){try{localStorage.removeItem(RUN_KEY);}catch(_){}}
 function runKeep(){
 if(!run||run.vs||run.mode==='versus'||run.gameOver||run.coachStep||run.balls.length)return;
+if(pegShow&&pegShow.final)return;
 try{
 const keep={};
 Object.keys(run).forEach(k=>{if(!RUN_SKIP.has(k))keep[k]=run[k];});
@@ -15796,7 +15799,7 @@ let vsNextGuest=null;
 function initVersusState(){
 const starter=o=>{
 const inv={...Object.fromEntries(Object.keys(PARTS).map(k=>[k,0])),split:1,gold:1};
-if(vsNextGuest&&o===1){inv.gold=0;inv[GUESTS[vsNextGuest.id].sig]+=1;}
+if(vsNextGuest&&o===1){inv.gold=0;inv[GUESTS[vsNextGuest.id].sig]+=vsNextGuest.parts;}
 vsCharmList(vsNextCharms,o).forEach(c=>{if(GIFT_PART_BASE[c.id])inv[c.id]=1;});
 return inv;
 };
@@ -16240,6 +16243,7 @@ function vsBotMarble(bot){
 if(bot.shadow)return marbleById(bot.shadow.mar)?bot.shadow.mar:MARBLES[0].id;
 if(bot.level==='president')return'goyo';
 if(VS_BOT_LEVELS[bot.level].mar)return VS_BOT_LEVELS[bot.level].mar;
+if(bot.level==='guest'&&bot.side===1&&marbleById(run.vs.mar[0]))return run.vs.mar[0];
 const pool=MARBLES.filter(m=>save.unlockedMarbles.includes(m.id));
 const list=pool.length?pool:[MARBLES[0]];
 return list[Math.floor(bot.rng()*list.length)].id;
@@ -19220,25 +19224,34 @@ say(verifying
 
 
 const kobanPouchRate=lv=>[0,0.15,0.25,0.35][lv]||0;
+
+function playClearShow(before,notes,done){
+if(!run.week)notes.push({label:L('完納','完納','PAID'),d:-currentWaveBill(),bill:true,seal:true});
+notes.final=true;
+if(notes.length)playPegShow(before,done,false,notes);else done();
+}
 function checkWaveAdvance(){
 if(!run||run.gameOver||run.dropsLeft>0||run.balls.length>0)return;
 if(run.vs){versusRoundEnd();return;}
 const waveBill=currentWaveBill();
 patronSettle(false);
 if(run.cash<waveBill&&!run.week){
-finishRun(false);
+const short=[{label:L('還差','あと','SHORT'),d:-Math.max(1,Math.round(waveBill-run.cash)),bust:true}];
+playPegShow(boardLooks(),()=>finishRun(false),false,short);
 return;
 }
 
-patronWaveEnd();
+const cashWas=run.cash,notes=[];
+const note=(label,d,color)=>{if(d)notes.push({label,d,color});};
+const earn=(label,amt,color)=>{const had=run.cash;addRunCash(amt,BILL_CASH);note(label,run.cash-had,color);};
+note(L('賭輸','賭け負け','LOST BET'),-patronWaveEnd(),'#5c3419');
 
 
 const surplus=run.cash-waveBill;
 if(surplus>0&&!run.week&&run.wave+1<(run.mode==='endless'?9999:(run.mode==='daily'?4:run.stage.bills.length))){
 const overkillBonus=Math.min(Math.round(waveBill*0.35),Math.round(surplus*0.15));
 if(overkillBonus>=10){
-addRunCash(overkillBonus,BILL_CASH);
-addPopup(CHUTE_X / 2,132,`${L('超額紅利','超過ボーナス','OVERKILL')} +$${overkillBonus}`,'#d48d1d');
+earn(L('超額紅利','超過ボーナス','OVERKILL'),overkillBonus,'#d48d1d');
 }
 }
 
@@ -19250,27 +19263,28 @@ if(rate>0){
 
 const interest=Math.round((run.mode==='endless'?Math.min(waveBill,10000):waveBill)*rate);
 if(interest>0){
-addRunCash(interest,BILL_CASH);
-addPopup(CHUTE_X / 2,160,`${L('生息','利息','INT')} +$${interest}`,'#1c5e48');
+earn(L('生息','利息','INT'),interest,'#1c5e48');
 }
 }
 const gtLv=relicLv('golden_ticket');
 if(gtLv>=2){
 const gtCash=gtLv>=3?250:120;
-addRunCash(gtCash,BILL_CASH);
-addPopup(CHUTE_X / 2,188,`${L('特等券','特等券','VIP')} +$${gtCash}`,'#a82b24');
+earn(L('特等券','特等券','VIP'),gtCash,'#a82b24');
 }
 
+const maxWaves=run.week?WEEK_WAVES:run.mode==='endless'?9999:(run.mode==='daily'?4:run.stage.bills.length);
+const advance=()=>{
 save.dailyStats.wavesCleared=(save.dailyStats.wavesCleared||0)+1;
 save.stats.waves=(save.stats.waves||0)+1;
 run.wave+=1;
 syncContextBgm();
-
-const maxWaves=run.week?WEEK_WAVES:run.mode==='endless'?9999:(run.mode==='daily'?4:run.stage.bills.length);
-if(run.wave>=maxWaves){
-finishRun(true);
+};
+if(stillMotion())notes.forEach((n,i)=>addPopup(CHUTE_X / 2,104+i*28,`${n.label} ${n.d<0?'−':'+'}$${Math.abs(n.d).toLocaleString()}`,n.color));
+if(run.wave+1>=maxWaves){
+playClearShow({...boardLooks(),cash:cashWas},notes,()=>{advance();finishRun(true);});
 return;
 }
+advance();
 if(run.coachStep===1){run.coachStep=2;updateCoachUI();}
 
 
@@ -19313,12 +19327,17 @@ run.offer=null;
 persist();
 runKeep();
 updatePlayHUD();
+const next=()=>{
 if(eventModal&&!run.week&&run.wave>=1&&featureOn('twists')&&!(run.stage.id===0&&(save.clearedStages||[]).length===0)&&(run.eventsSeen||0)<(run.mode==='endless'?3+Math.floor(run.wave / 4):3)&&Math.random()<0.70){
 const who=patronTurn();
 patronFinale(()=>who?openPatron(who,()=>openWaveDraft()):openParlorEvent(()=>openWaveDraft()));
 }else{
 patronFinale(()=>openWaveDraft());
 }
+};
+const billUp=currentWaveBill()-waveBill;
+if(billUp)notes.push({label:L('帳單','請求','BILL'),d:billUp,bill:true});
+if(notes.length)playPegShow({...boardLooks(),cash:cashWas,bill:waveBill},next,false,notes);else next();
 }
 
 
@@ -19404,7 +19423,8 @@ requestAnimationFrame(step);
 let pegShow=null;
 const PEG_SHOW_MS=1000;
 let slotSeen=[];
-const boardLooks=()=>({pegs:new Map(run.pegs.map(p=>[p,{type:p.type,lv:p.level||1}])),slots:slotSeen.slice(),bonus:run.eventSlotBonus||0,tulip:run.tulipOpen||0,cash:run.cash,bill:currentWaveBill(),balls:run.dropsLeft||0,inv:{...run.inventory}});
+const boardLooks=()=>({pegs:new Map(run.pegs.map(p=>[p,{type:p.type,lv:p.level||1}])),slots:slotSeen.slice(),bonus:run.eventSlotBonus||0,tulip:run.tulipOpen||0,cash:run.cash,bill:currentWaveBill(),balls:run.dropsLeft||0,nudge:run.nudgesLeft||0,pull:pullsShown(),shine:run.eventBaseValBonus||0,inv:{...run.inventory}});
+const pullsShown=()=>(run.wrenchLeft||0)+(run.pinPulls||0);
 const PETAL_SHUT=0.12,petalAngle=()=>0.55+(upNow().tulipBoost||0)*0.08;
 function drawPetals(c,angle,open,size){
 [-1,1].forEach(dir=>{
@@ -19433,7 +19453,11 @@ c.font='900 10.5px "Noto Serif TC", serif';
 c.textAlign='center';c.textBaseline='middle';
 c.fillText(`FEVER · ${L('花瓣全開','花弁開放','TULIP')} x${n}`,CHUTE_X / 2,40.5);
 }
-function playPegShow(before,done){
+
+
+function playPegShow(before,done,live,notes){
+if(pegShow)pegShow.end();
+const mine=run;
 const list=[];
 run.pegs.forEach(p=>{
 const o=before.pegs.get(p),lv=p.level||1;
@@ -19443,37 +19467,44 @@ if(had||has)list.push({p,was:o.type,lv:o.lv,kind:!has?'gone':!had?'new':lv>o.lv?
 });
 const open=run.tulipOpen||0,petals=open>0&&before.tulip<=0,layers=!petals&&open>before.tulip;
 const slots=before.slots.length&&(petals||(run.eventSlotBonus||0)!==before.bonus)?before.slots:null;
-const hud=[['cash',cashDrums,run.cash],['bill',billDrums,currentWaveBill()],['balls',marbleRack,run.dropsLeft||0]]
+const hud=[['cash',cashDrums,run.cash],['bill',billDrums,currentWaveBill()],['balls',marbleRack,run.dropsLeft||0],['nudge',nudgeCountVal,run.nudgesLeft||0],['pull',wrenchBtn,pullsShown()],['shine',marbleRack,run.eventBaseValBonus||0]]
 .map(([id,el,to])=>({id,el,from:Math.round(before[id]),to:Math.round(to)})).filter(h=>h.from!==h.to);
+const bust=!!(notes&&notes[0].bust);
+if(bust)hud.push({id:'cash',el:cashDrums,from:Math.round(run.cash),to:0},{id:'bill',el:billDrums,from:currentWaveBill(),to:-notes[0].d});
+if(notes&&notes.final&&!run.week)hud.push({id:'bill',el:billDrums,from:currentWaveBill(),to:0});
 const got=Object.keys(run.inventory).flatMap(k=>Array(Math.max(0,(run.inventory[k]||0)-(before.inv[k]||0))).fill(k));
-if(!(list.length||slots||petals||layers||hud.length||got.length)||stillMotion()||globalThis.__SHOWA_HEADLESS){done();return;}
+if(!(list.length||slots||petals||layers||hud.length||got.length||notes)||stillMotion()||globalThis.__SHOWA_HEADLESS){done();return;}
 const melt=list.some(d=>d.kind==='gone');
 list.forEach((d,i)=>{if(d.kind==='up'&&melt)d.at=0.55;if(d.kind==='new')d.at=0.36+i*0.16;});
+const paid=notes?notes.filter(n=>!n.bill).length:0,sumAt=paid>1?120+paid*380:0;
+if(notes)notes.forEach((n,i)=>{n.at=n.bust?1050:120+(i+(n.bill&&sumAt?1:0))*380;});
 const cover=document.createElement('div');
-cover.className='peg-show-cover';
+cover.className=`peg-show-cover${live?' live':''}`;
 let timer=0;
 const end=()=>{
 if(!pegShow||pegShow.end!==end)return;
 pegShow=null;
 clearTimeout(timer);
 cover.remove();
-hud.forEach(h=>{h.el.classList.remove('hud-hit');if(h.id==='balls'){[...h.el.children].forEach(d=>{d.style.opacity=d.style.transform='';});h.el.dataset.key='';}});
-if(run){if(got.length)renderPartDrawer();updatePlayHUD();done();}
+hud.forEach(h=>{h.el.classList.remove('hud-hit');if(h.id==='balls'||h.id==='shine'){[...h.el.children].forEach(d=>{d.style.opacity=d.style.transform=d.style.boxShadow='';});h.el.dataset.key='';}if(h.id==='nudge')h.el.dataset.k='';if(h.id==='pull')h.el.dataset.ico='';});
+if(run&&run===mine){if(got.length)renderPartDrawer();updatePlayHUD();done();}
 };
-pegShow={list,slots,petals,hud,fly:[],layers:layers?before.tulip:0,t:0,last:performance.now(),end};
-const watch=()=>{if(performance.now()-pegShow.last>1500)end();else timer=setTimeout(watch,500);};
+pegShow={live,notes,bust,final:!!(notes&&notes.final),cover,sumAt,ms:notes?Math.max(sumAt,notes[notes.length-1].at)+940:PEG_SHOW_MS,run:mine,list,slots,petals,hud,fly:[],layers:layers?before.tulip:0,t:0,last:performance.now(),end};
+let stuck=0;
+const watch=()=>{stuck=performance.now()-pegShow.last>1500?stuck+1:0;if(stuck>1)end();else timer=setTimeout(watch,500);};
 timer=setTimeout(watch,500);
 cover.addEventListener('click',end);
 document.body.appendChild(cover);
-hud.forEach(h=>{
+const slip=h=>{
 const d=h.to-h.from,r=h.el.getBoundingClientRect(),tag=document.createElement('b');
 if(!r.width)return;
 tag.className=`hud-slip${(h.id==='bill')===d<0?'':' pay'}`;
-tag.textContent=`${d<0?'−':'+'}${h.id==='balls'?'':'$'}${Math.abs(d).toLocaleString()}`;
-tag.style.left=`${r.left+r.width / 2}px`;tag.style.top=`${r.bottom+4}px`;
+tag.textContent=`${d<0?'−':'+'}${['cash','bill','shine'].includes(h.id)?'$':''}${Math.abs(d).toLocaleString()}`;
+tag.style.left=`${r.left+r.width / 2}px`;tag.style.top=`${h.id==='pull'?r.top-36:r.bottom+4}px`;
 cover.appendChild(tag);
-h.el.classList.add('hud-hit');
-});
+if(h.id!=='shine')h.el.classList.add('hud-hit');
+};
+if(notes)pegShow.sum=()=>hud.filter(h=>h.id==='cash').forEach(slip);else hud.forEach(slip);
 paintHudShow(0);
 const mid=canvas.getBoundingClientRect(),seen={};
 got.forEach((k,i)=>{
@@ -19492,6 +19523,22 @@ cell.querySelector('.part-count').textContent=had;
 });
 paintPartFly(0);
 }
+function paintNotes(t){
+const S=pegShow,ms=t*S.ms,box=canvas.getBoundingClientRect(),N=S.notes.length;
+const step=Math.min(50,(box.height*0.8-16) / N),top=box.top+(box.height-step*N-(S.final?60:16)) / 2;
+S.notes.forEach((n,i)=>{
+if(n.el||ms<n.at)return;
+n.el=document.createElement('b');
+n.el.className=`hud-slip wave-slip${(n.bill?n.d>0:n.d<0)?' pay':''}${n.bust?' bust':n.seal?' seal':''}`;
+n.el.textContent=n.seal?n.label:`${n.label} ${n.bust?'':n.d<0?'−':'+'}$${Math.abs(n.d).toLocaleString()}`;
+n.el.style.left=`${box.left+box.width*CHUTE_X / W / 2}px`;n.el.style.top=`${top+i*step+(n.bill&&i?16:0)}px`;
+if(n.seal){sfxChinJara();triggerHaptic([18,24,40]);}
+S.cover.appendChild(n.el);
+if(n.bill||n.bust)billDrums.classList.add('hud-hit');
+sfxWoodThud();
+});
+if(S.sum&&S.sumAt&&ms>=S.sumAt){S.sum();S.sum=null;}
+}
 function paintPartFly(t){
 pegShow.fly.forEach(d=>{
 const f=Math.max(0,Math.min(1,(t-d.at) / 0.34)),e=f*f*(3-2*f),inn=Math.min(1,t / 0.12);
@@ -19508,7 +19555,24 @@ sfxWoodThud();
 }
 function paintHudShow(t){
 const f=Math.max(0,Math.min(1,(t-0.2) / 0.45)),e=1-(1-f)*(1-f);
+if(pegShow.live)return;
 pegShow.hud.forEach(h=>{
+if(pegShow.notes&&!pegShow.bust&&(h.id==='cash'||h.id==='bill')){
+renderDrums(h.el,h.from+pegShow.notes.filter(n=>!!n.bill===(h.id==='bill')).reduce((sum,n)=>{const k=Math.max(0,Math.min(1,(t*pegShow.ms-n.at) / 320));return sum+n.d*k*(2-k);},0),4);
+return;
+}
+const cur=Math.round(h.from+(h.to-h.from)*e);
+if(h.id==='nudge'){h.el.querySelectorAll('.nudge-lamps b').forEach((b,i)=>b.classList.toggle('on',i<cur));return;}
+if(h.id==='shine'){
+const gap=Math.min(0.07,0.5 / Math.max(1,run.dropsLeft));
+[...h.el.children].forEach((d,i)=>{
+const k=Math.max(0,Math.min(1,(t-0.15-i*gap) / 0.28)),up=Math.sin(k*Math.PI);
+d.style.transform=up>0.01?`scale(${1+up*0.7})`:'';
+d.style.boxShadow=up>0.01?`inset ${6-k*12}px ${6-k*12}px 0 -2px #fffbe8`:'';
+});
+return;
+}
+if(h.id==='pull'){const n=h.el.querySelector('span');if(n)n.textContent=`×${cur}`;return;}
 if(h.id!=='balls'){renderDrums(h.el,h.from+(h.to-h.from)*e,4);return;}
 [...h.el.children].forEach((d,i)=>{
 const lo=Math.min(h.from,h.to),hi=Math.max(h.from,h.to);
@@ -19520,20 +19584,22 @@ d.style.opacity=on;d.style.transform=`translateY(${(1-on)*(h.to>h.from?-14:14)}p
 });
 }
 function drawPegShow(c){
+if(pegShow.run!==run){pegShow.end();return;}
 
-const now=performance.now(),from=pegShow.t,t=pegShow.t=Math.min(1,from+Math.min(50,now-pegShow.last) / PEG_SHOW_MS),clamp=x=>Math.max(0,Math.min(1,x));
+const now=performance.now(),from=pegShow.t,t=pegShow.t=Math.min(1,from+Math.min(50,now-pegShow.last) / pegShow.ms),clamp=x=>Math.max(0,Math.min(1,x));
 pegShow.last=now;
-if(pegShow.list.some(d=>d.kind!=='up'&&from<d.at&&t>=d.at))sfxWoodThud();
+if(!pegShow.live&&pegShow.list.some(d=>d.kind!=='up'&&from<d.at&&t>=d.at))sfxWoodThud();
 const slotAt=i=>pegShow.petals?0.42:0.2+i*0.06,changed=pegShow.slots?slotSeen.map((n,i)=>pegShow.slots[i].total!==n.total):[];
 if(changed.some((on,i)=>on&&from<slotAt(i)&&t>=slotAt(i))||(pegShow.layers&&from<0.35&&t>=0.35))sfxGearTick();
 if(t>=1)setTimeout(pegShow.end,0);
 paintHudShow(t);
+if(pegShow.notes)paintNotes(t);
 paintPartFly(t);
 if(!(pegShow.list.length||pegShow.slots||pegShow.petals||pegShow.layers||pegShow.fly.length))return;
 c.save();
 tracePlayfieldArch(c);c.clip();
 c.fillStyle=`rgba(20, 13, 10, ${0.72*clamp(t / 0.1)})`;
-c.fillRect(0,0,W,H);
+if(!pegShow.live)c.fillRect(0,0,W,H);
 c.restore();
 const part=(d,type,lv,y,sx,sy,a)=>{
 c.save();c.globalAlpha=a;c.translate(d.p.x,y);c.scale(sx,sy);
@@ -19582,9 +19648,10 @@ if(d.kind==='new'){
 const f=clamp(t / at),y=p.y-(1-f*f)*150-(k>0?Math.sin(clamp(k / 0.18)*Math.PI)*10:0);
 if(k<0)drawShowaPeg(c,'empty',p.x,p.y,p.r,run.theme);
 part(d,p.type,lv,y,big,big,clamp(t / 0.12));
+if(lv>1&&k>0)for(let i=0;i<lv;i++)star(p.x+(i-(lv-1) / 2)*28.6,p.y-p.r*big-24,13*(2.4-1.4*clamp(k / 0.12)),clamp(k / 0.12));
 return;
 }
-const flip=k>=0,shake=d.kind==='down'&&k>0?Math.sin(k*90)*5*clamp(1-k / 0.2):0;
+const flip=k>=0||pegShow.live,shake=d.kind==='down'&&k>0?Math.sin(k*90)*5*clamp(1-k / 0.2):0;
 const n=Math.max(d.lv,lv),R=13,y=p.y-p.r*big-24;
 c.save();c.translate(shake,0);
 part(d,p.type,flip?lv:d.lv,p.y,big+(d.kind==='up'?pop:0),big+(d.kind==='up'?pop:0),1);
@@ -20021,8 +20088,8 @@ setWood(eventModal);
 eventModal.style.setProperty('--wood-back',`url(${woodTexture('back')})`);
 eventAcceptBtn.textContent=deal?L('成交','取引成立','Deal'):bet?L('跟你賭','受けて立つ',"You're on"):L('交給我','任せて','Leave it to me');
 eventDeclineBtn.textContent=L('下次吧','また今度','Next time');
-const close=()=>{eventModal.classList.add('hidden');persist();onDone();};
-eventAcceptBtn.onclick=()=>{run.patron=d;patronInstall(d);dayTick('events');sfxChinJara();updatePlayHUD();close();};
+const close=before=>{eventModal.classList.add('hidden');persist();if(before)playPegShow(before,onDone);else onDone();};
+eventAcceptBtn.onclick=()=>{const before=boardLooks();run.patron=d;patronInstall(d);dayTick('events');sfxChinJara();updatePlayHUD();close(before);};
 eventDeclineBtn.onclick=()=>{sfxWoodThud();close();};
 sfxParlorEvent();
 eventModal.classList.remove('hidden');
@@ -20057,6 +20124,7 @@ patronShout.t=setTimeout(()=>patronSeat.classList.remove('talk'),ms);
 function patronSettle(win){
 const d=run&&run.patron;
 if(!d||d.done)return;
+const before=boardLooks();
 d.done=win?'win':'lose';
 const st=patronSt(d.id);
 save.patrons={...(save.patrons||{}),[d.id]:{n:Math.min(3,st.n+1),last:d.done}};
@@ -20079,6 +20147,7 @@ sfxChinJara();
 triggerHaptic([18,24,40]);
 }else{if(d.id==='broker')patronTakeBack(d);sfxWoodThud();}
 persist();
+playPegShow(before,()=>{},true);
 patronShout(d.done,2600);
 }
 
@@ -20102,10 +20171,15 @@ else paintPatron();
 
 function patronWaveEnd(){
 const d=run.patron;
-if(!d)return;
-if(d.done==='lose'&&d.id==='rival')run.cash-=Math.max(0,Math.min(d.cash,Math.round(run.cash-currentWaveBill())));
+let pay=0;
+if(!d)return pay;
+if(d.done==='lose'&&d.id==='rival'){
+pay=Math.max(0,Math.min(d.cash,Math.round(run.cash-currentWaveBill())));
+run.cash-=pay;
+}
 run.patron=null;
 paintPatron();
+return pay;
 }
 let patronDrawn='';
 
@@ -22553,7 +22627,7 @@ const hasStock=(run.inventory[run.selectedPeg]||0)>0;
 const showHoles=hasStock&&!run.wrenchMode&&run.selectedPeg!=='plank'&&!run.balls.some(b=>b.inPlay);
 const sealNow=!run.vs&&!run.balls.length?sectNow():'';
 run.pegs.forEach(p=>{
-if(pegShow&&pegShow.list.some(d=>d.p===p))return;
+if(pegShow&&!pegShow.live&&pegShow.list.some(d=>d.p===p))return;
 if(p.pulled){
 ctx.fillStyle='rgba(36, 25, 18, 0.45)';
 ctx.beginPath();ctx.arc(p.x,p.y,1.8,0,Math.PI*2);ctx.fill();
@@ -23083,7 +23157,7 @@ autoFireSync();
 });
 function soloPaused(){
 if(!run||run.vs)return false;
-if(pegShow)return true;
+if(pegShow&&!pegShow.live)return true;
 return PAUSE_MODALS.some(id=>{const el=document.getElementById(id);return el&&(el.classList.contains('modal')||el.classList.contains('tour-overlay'))&&!el.classList.contains('hidden');});
 }
 let last=performance.now();
@@ -24073,6 +24147,7 @@ if(hubStageView==='parlor')parlorDisplayCh=null;
 closeBossIntro(false);
 runKeep();
 run=null;
+if(pegShow)pegShow.end();
 gameView.classList.remove('vs-mode','vs-guest');
 setCabinetLayout(false);
 vsBar.classList.add('hidden');
@@ -24241,7 +24316,7 @@ if(window.GameFeedback&&window.GameFeedback.close())return;
 if(tourOverlay&&!tourOverlay.classList.contains('hidden')){closeSpotlightTour(true);return;}
 if(storyScene&&!storyScene.classList.contains('hidden')){closeStory(true);return;}
 if(closeTopModal())return;
-if(pegShow){pegShow.end();return;}
+if(pegShow&&!pegShow.live){pegShow.end();return;}
 if(eventModal&&!eventModal.classList.contains('hidden')){if(eventDeclineBtn)eventDeclineBtn.click();return;}
 if(gameView&&!gameView.classList.contains('hidden')){
 if(backToHubBtn)backToHubBtn.click();
