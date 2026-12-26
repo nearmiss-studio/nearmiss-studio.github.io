@@ -6968,18 +6968,6 @@ g.fillStyle=sea;
 g.fillRect(0,0,W_M,H_M);
 
 
-[
-[120,625,130],[250,520,145],[375,435,130],
-[525,375,155],[610,250,125],[670,135,155]
-].forEach(([hx,hy,hr])=>{
-const halo=g.createRadialGradient(hx,hy,12,hx,hy,hr);
-halo.addColorStop(0,'rgba(218, 192, 132, 0.22)');
-halo.addColorStop(1,'rgba(218, 192, 132, 0)');
-g.fillStyle=halo;
-g.beginPath();g.arc(hx,hy,hr,0,Math.PI*2);g.fill();
-});
-
-
 const img=g.getImageData(0,0,W_M,H_M);
 const d=img.data;
 let seed=1958;
@@ -7065,8 +7053,8 @@ c.restore();
 
 const mx=606;const my=668;const mr=156;
 c.save();
-c.strokeStyle='rgba(240, 208, 120, 0.62)';
-c.lineWidth=2.2;
+c.strokeStyle='#eae3d0';
+c.lineWidth=3;
 c.setLineDash([7,5]);
 c.beginPath();c.moveTo(558,390);c.lineTo(mx-mr*0.72,my-mr*0.64);c.stroke();
 c.beginPath();c.moveTo(576,392);c.lineTo(mx+mr*0.72,my-mr*0.64);c.stroke();
@@ -7078,17 +7066,17 @@ const bay=c.createRadialGradient(mx,my,20,mx,my,mr);
 bay.addColorStop(0,'#1e3c47');
 bay.addColorStop(1,'#0f2027');
 c.fillStyle=bay;
-c.strokeStyle='#180f09';
-c.lineWidth=6;
+c.strokeStyle='#29211f';
+c.lineWidth=16;
 c.beginPath();c.arc(mx,my,mr,0,Math.PI*2);c.fill();c.stroke();
-c.strokeStyle='#c9973b';
-c.lineWidth=3;
-c.beginPath();c.arc(mx,my,mr-6,0,Math.PI*2);c.stroke();
+c.strokeStyle='#eae3d0';
+c.lineWidth=6;
+c.beginPath();c.arc(mx,my,mr+3,0,Math.PI*2);c.stroke();
 
 
 c.save();
 c.beginPath();c.arc(mx,my,mr-9,0,Math.PI*2);c.clip();
-c.strokeStyle='#c9973b';
+c.strokeStyle='#29211f';
 c.lineWidth=17;
 c.lineCap='round';
 c.beginPath();
@@ -7111,7 +7099,7 @@ c.stroke();
 
 [[609,578],[600,656],[597,742]].forEach(([bx,by])=>{
 c.fillStyle='#a82b24';
-c.strokeStyle='#f5dc8c';
+c.strokeStyle='#29211f';
 c.lineWidth=1;
 c.fillRect(bx-13,by-3,26,6);
 c.strokeRect(bx-13,by-3,26,6);
@@ -7119,6 +7107,28 @@ c.strokeRect(bx-13,by-3,26,6);
 c.restore();
 
 c.restore();
+}
+
+
+const MAP_INK='#29211f',MAP_PAPER='#eae3d0';
+function carvePath(d){
+const tk=d.match(/[MLQAZ]|-?[\d.]+/g)||[],out=[],pts=[];
+let i=0,x=0,y=0,cmd='';
+const num=()=>Number(tk[i++]);
+const wob=(px,py,k)=>{const v=Math.sin(px*12.9898+py*78.233+k*37.7)*43758.5453;return(v-Math.floor(v)-0.5)*3.4;};
+const to=(nx,ny)=>{const n=Math.max(1,Math.round(Math.hypot(nx-x,ny-y) / 13));for(let k=1;k<=n;k++)pts.push([x+(nx-x)*k / n,y+(ny-y)*k / n]);x=nx;y=ny;};
+while(i<tk.length){
+if(/[A-Z]/.test(tk[i]))cmd=tk[i++];
+if(cmd==='M'){x=num();y=num();pts.length=0;pts.push([x,y]);}
+else if(cmd==='L')to(num(),num());
+else if(cmd==='Q'){const ax=x,ay=y,bx=num(),by=num(),ex=num(),ey=num();for(let k=1;k<=10;k++){const t=k / 10,u=1-t;to(u*u*ax+2*u*t*bx+t*t*ex,u*u*ay+2*u*t*by+t*t*ey);}}
+else if(cmd==='A'){
+const ax=x,ay=y,rad=num();i+=4;const ex=num(),ey=num(),h=Math.hypot(ex-ax,ey-ay) / 2,s=Math.sqrt(Math.max(0,rad*rad-h*h)) / (h*2);
+const ox=(ax+ex) / 2-(ey-ay)*s,oy=(ay+ey) / 2+(ex-ax)*s,a0=Math.atan2(ay-oy,ax-ox);let a1=Math.atan2(ey-oy,ex-ox);if(a1<a0)a1+=Math.PI*2;
+for(let k=1;k<=14;k++){const a=a0+(a1-a0)*k / 14;to(ox+Math.cos(a)*rad,oy+Math.sin(a)*rad);}
+}else{if(cmd==='Z')out.push('M '+pts.map(([px,py])=>`${(px+wob(px,py,1)).toFixed(1)},${(py+wob(px,py,2)).toFixed(1)}`).join(' L ')+' Z');cmd='';if(i<tk.length&&!/[A-Z]/.test(tk[i]))i++;}
+}
+return out.join(' ');
 }
 
 function buildShowaJapanMapSvg(onSelect,onLocked,onHover,dojo){
@@ -7199,6 +7209,7 @@ paths:['M 608,658 Q 680,682 749,670 A 144,144 0 0,1 608,811 Q 594,728 608,658 Z'
 }
 ];
 
+TERRITORIES.forEach(t=>{t.paths=t.paths.map(carvePath);});
 const defs=document.createElementNS(NS,'defs');
 TERRITORIES.forEach(t=>{
 const cp=document.createElementNS(NS,'clipPath');
@@ -7249,7 +7260,7 @@ if(unlockedSeg)unlockedPts.push(routePts[i+1]);
 const ln=document.createElementNS(NS,'line');
 ln.setAttribute('x1',routePts[i][0]);ln.setAttribute('y1',routePts[i][1]);
 ln.setAttribute('x2',routePts[i+1][0]);ln.setAttribute('y2',routePts[i+1][1]);
-ln.setAttribute('stroke',unlockedSeg?'#f0d078':'rgba(220,200,160,0.28)');
+ln.setAttribute('stroke',unlockedSeg?MAP_PAPER:'rgba(234,227,208,0.3)');
 ln.setAttribute('stroke-width',unlockedSeg?'3':'1.8');
 ln.setAttribute('stroke-dasharray','7 5');
 if(unlockedSeg)ln.setAttribute('class','route-line-active');
@@ -7280,13 +7291,16 @@ if(stList.some(s=>!save.clearedStages.includes(s.id)))frontierCh=ch;
 
 
 const hitG=document.createElementNS(NS,'g');
+const paperG=document.createElementNS(NS,'g');
+paperG.setAttribute('pointer-events','none');
+svg.appendChild(paperG);
 svg.appendChild(hitG);
 TERRITORIES.forEach(t=>{
 const chStages=STAGES.filter(s=>s.ch===t.ch);
 const clearedCount=chStages.filter(s=>save.clearedStages.includes(s.id)).length;
 const unlocked=isChapterUnlocked(t.ch);
 const allClear=clearedCount>=chStages.length&&chStages.length>0;
-const isFrontier=unlocked&&t.ch===frontierCh;
+const isFrontier=unlocked&&!allClear&&t.ch===frontierCh;
 const[bx,by,bw,bh]=t.bbox;
 const combinedD=t.paths.join(' ');
 
@@ -7296,18 +7310,14 @@ g.setAttribute('data-ch',String(t.ch));
 
 
 t.paths.forEach(d=>{
-const sh=document.createElementNS(NS,'path');
-sh.setAttribute('d',d);
-sh.setAttribute('fill','#091217');
-sh.setAttribute('transform','translate(0, 7)');
-sh.setAttribute('opacity','0.72');
-g.appendChild(sh);
-
-const woodEdge=document.createElementNS(NS,'path');
-woodEdge.setAttribute('d',d);
-woodEdge.setAttribute('fill','#4a2e1a');
-woodEdge.setAttribute('transform','translate(0, 3.5)');
-g.appendChild(woodEdge);
+const rim=document.createElementNS(NS,'path');
+rim.setAttribute('d',d);
+rim.setAttribute('fill','none');
+rim.setAttribute('stroke',isFrontier?'#f6c453':unlocked?MAP_PAPER:'#8d8778');
+rim.setAttribute('stroke-width',isFrontier?'17':'13');
+rim.setAttribute('stroke-linejoin','round');
+if(isFrontier)rim.setAttribute('class','plate-frontier-glow');
+paperG.appendChild(rim);
 });
 
 
@@ -7339,8 +7349,8 @@ if(t.ch===3){
 const biwa=document.createElementNS(NS,'path');
 biwa.setAttribute('d','M 384,380 L 398,376 L 402,394 L 390,402 L 382,392 Z');
 biwa.setAttribute('fill',unlocked?'#245261':'#3a4b52');
-biwa.setAttribute('stroke','#e8c468');
-biwa.setAttribute('stroke-width','1.2');
+biwa.setAttribute('stroke',MAP_INK);
+biwa.setAttribute('stroke-width','3');
 biwa.setAttribute('pointer-events','none');
 g.appendChild(biwa);
 }
@@ -7350,30 +7360,11 @@ t.paths.forEach(d=>{
 const inkRim=document.createElementNS(NS,'path');
 inkRim.setAttribute('d',d);
 inkRim.setAttribute('fill','none');
-inkRim.setAttribute('stroke','#1a1009');
-inkRim.setAttribute('stroke-width','3.2');
+inkRim.setAttribute('stroke',MAP_INK);
+inkRim.setAttribute('stroke-width','5');
 inkRim.setAttribute('stroke-linejoin','round');
+inkRim.setAttribute('class','plate-coast-rim');
 g.appendChild(inkRim);
-
-const goldRim=document.createElementNS(NS,'path');
-goldRim.setAttribute('d',d);
-goldRim.setAttribute('fill','none');
-goldRim.setAttribute('stroke',unlocked?(t.ch===9?'#fde047':'#e8c468'):'rgba(220, 200, 160, 0.42)');
-goldRim.setAttribute('stroke-width','1.5');
-goldRim.setAttribute('stroke-linejoin','round');
-goldRim.setAttribute('class','plate-coast-rim');
-goldRim.setAttribute('pointer-events','none');
-g.appendChild(goldRim);
-
-if(isFrontier){
-const glow=document.createElementNS(NS,'path');
-glow.setAttribute('d',d);
-glow.setAttribute('fill','none');
-glow.setAttribute('stroke','#fde047');
-glow.setAttribute('stroke-width','3.8');
-glow.setAttribute('class','plate-frontier-glow');
-g.appendChild(glow);
-}
 });
 
 
@@ -7449,21 +7440,20 @@ vg.setAttribute('class',`map-dojo ${dojoOpen?'open':'locked'}`);
 vg.setAttribute('role','button');
 vg.setAttribute('aria-label',L('天下一番','天下一番','Versus Dojo'));
 vg.style.cursor='pointer';
-const vd='M 548,294 L 564,242 L 578,202 L 614,198 L 642,222 L 648,266 L 622,318 Z';
-const defs=document.createElementNS(NS,'defs');
-defs.innerHTML='<linearGradient id="tohokuLand" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#6b6553"/><stop offset="1" stop-color="#4b4a3d"/></linearGradient>';
-vg.appendChild(defs);
-const vShadow=document.createElementNS(NS,'path');
-vShadow.setAttribute('d',vd);
-vShadow.setAttribute('fill','#091217');
-vShadow.setAttribute('transform','translate(0, 3)');
-vShadow.setAttribute('opacity','0.45');
-vg.appendChild(vShadow);
+const vd=carvePath('M 548,294 L 564,242 L 578,202 L 614,198 L 642,222 L 648,266 L 622,318 Z');
+const vRim=document.createElementNS(NS,'path');
+vRim.setAttribute('d',vd);
+vRim.setAttribute('fill','none');
+vRim.setAttribute('stroke',dojoOpen?MAP_PAPER:'#8d8778');
+vRim.setAttribute('stroke-width','13');
+vRim.setAttribute('stroke-linejoin','round');
+paperG.appendChild(vRim);
 const vFace=document.createElementNS(NS,'path');
 vFace.setAttribute('d',vd);
-vFace.setAttribute('fill','url(#tohokuLand)');
-vFace.setAttribute('stroke','#1d1a14');
-vFace.setAttribute('stroke-width','1.2');
+vFace.setAttribute('fill','#5d5a4c');
+vFace.setAttribute('stroke',MAP_INK);
+vFace.setAttribute('stroke-width','5');
+vFace.setAttribute('stroke-linejoin','round');
 vg.appendChild(vFace);
 
 const ridge=document.createElementNS(NS,'path');
