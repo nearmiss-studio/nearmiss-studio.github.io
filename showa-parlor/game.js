@@ -1,4 +1,12 @@
 (()=>{
+
+const openShop=()=>{if(!globalThis.__SHOWA_HEADLESS)document.documentElement.classList.remove('shut');};
+const shopFonts=globalThis.__SHOWA_HEADLESS||!document.fonts||!document.fonts.load?Promise.resolve():Promise.race([
+Promise.all(['700 16px "Shippori Mincho B1"','800 16px "Shippori Mincho B1"','900 16px "Noto Serif TC"'].map(f=>document.fonts.load(f,'·'))).catch(()=>{}),
+new Promise(ok=>setTimeout(ok,1500))
+]);
+
+const comma=n=>(Number.isInteger(n)?String(n).replace(/\B(?=(\d{3})+$)/g,','):Number(n).toLocaleString('en-US'));
 const hubView=document.getElementById('hubView');
 const hubBackdropCv=document.getElementById('hubBackdropCv');
 const gameView=document.getElementById('gameView');
@@ -7850,7 +7858,7 @@ hero.innerHTML=`
             ${regArtInfo?`<div class="shelf-item tappable" role="button" tabindex="0" id="parlorKsItem">
               <canvas id="parlorKsCv" width="144" height="144"></canvas>
               <strong>${T(regArtInfo.piece,'name')}</strong>
-              ${regArtOwned?'':`<em>$${regArtInfo.piece.minScore.toLocaleString()}</em>`}
+              ${regArtOwned?'':`<em>$${comma(regArtInfo.piece.minScore)}</em>`}
             </div>`:''}
             <button id="parlorRegionBtn" class="shelf-item tappable" type="button">
               ${uiIcon('stages')}
@@ -7858,7 +7866,7 @@ hero.innerHTML=`
             </button>
           </div>
           ${homeKitHtml()}
-          ${snap?`<button id="parlorResumeBtn" class="home-bounty resume" type="button"><b>${L('打到一半','途中','Paused')}</b><span>${escHtml(snapName)}<small>${L(`第 ${snapRun.wave+1} 波`,`${snapRun.wave+1}波目`,`Wave ${snapRun.wave+1}`)} $${Math.floor(snapRun.cash).toLocaleString()}</small></span><em>${L('接著打','続きから','Resume')}</em></button>`:''}
+          ${snap?`<button id="parlorResumeBtn" class="home-bounty resume" type="button"><b>${L('打到一半','途中','Paused')}</b><span>${escHtml(snapName)}<small>${L(`第 ${snapRun.wave+1} 波`,`${snapRun.wave+1}波目`,`Wave ${snapRun.wave+1}`)} $${comma(Math.floor(snapRun.cash))}</small></span><em>${L('接著打','続きから','Resume')}</em></button>`:''}
           <div class="home-ticket-wrap">
             <button id="parlorPlayBtn" class="home-ticket${canAffordNext?'':' low-gems'}" type="button">
               ${canAffordNext?`<i class="ticket-no">${ticketNo}</i>`:''}
@@ -8159,7 +8167,7 @@ card.innerHTML=`
                 ${bi?`<dt>${T(bi,'tag')}</dt><dd>${T(bi,'desc')}</dd>`:''}
                 <dt>${L('帳單','請求','Bills')}</dt><dd>${st.bills.map(b=>`$${b}`).join(' → ')}</dd>
                 <dt>${L('獎金','賞金','Reward')}</dt><dd><i class="pu ingot"></i>${cleared?repeatEst:st.reward}</dd>
-                ${artDrop?`<dt>${L('名物','名物','Keepsake')}</dt><dd>${T(artDrop.piece,'name')} ${hasArt?'✓':`$${artDrop.piece.minScore.toLocaleString('en-US')}`}</dd>`:''}
+                ${artDrop?`<dt>${L('名物','名物','Keepsake')}</dt><dd>${T(artDrop.piece,'name')} ${hasArt?'✓':`$${comma(artDrop.piece.minScore)}`}</dd>`:''}
               </dl>
           `;
 drawStageMiniSchematic(card.querySelector('.mini-board-cv'),st,tObj);
@@ -8283,7 +8291,7 @@ if(codexView==='keepsake'){
 const owned=save.artifacts||[];
 const pieces=ARTIFACT_SETS.flatMap(x=>x.pieces).sort((a,b)=>a.stageId-b.stageId);
 const stageNo=p=>L(`第 ${p.stageId+1} 關`,`第${p.stageId+1}台`,`Stage ${p.stageId+1}`);
-const money=p=>`$${p.minScore.toLocaleString('en-US')}`;
+const money=p=>`$${comma(p.minScore)}`;
 const goPiece=p=>{const st=STAGES[p.stageId];activeTab='stages';activeChapter=st.ch||0;hubStageView='region';sfxWoodThud();renderHub();};
 const paintPiece=(cv,p)=>{const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);drawKeepsakeIcon(c,p.id,cv.width / 2,cv.height / 2,cv.width*0.42,true);cv.classList.toggle('shade',!owned.includes(p.id));};
 const nextP=pieces.find(p=>!owned.includes(p.id));
@@ -8371,7 +8379,7 @@ const slip=document.createElement(done&&!claimed?'button':'div');
 if(done&&!claimed){slip.type='button';slip.addEventListener('click',()=>claimQuest(q));}
 slip.className=`bounty-slip ${q===big?'big ':''}${claimed?'claimed':done?'ready':''}`;
 slip.title=L(...q.tip);
-const goal=q.target>=1000?`$${cur.toLocaleString('en-US')} / $${q.target.toLocaleString('en-US')}`:`${cur} / ${q.target}`;
+const goal=q.target>=1000?`$${comma(cur)} / $${comma(q.target)}`:`${cur} / ${q.target}`;
 slip.innerHTML=`<span class="bounty-art"></span><span class="bounty-text"><strong>${escHtml(L(...q.what))}</strong><b>${done&&!claimed?L('點一下領','タップで受取','Tap to claim'):goal}</b>
           <em><canvas width="96" height="66"></canvas>+${q.reward}</em></span>${claimed?`<span class="bounty-stamp">${L('領訖','受取済','PAID')}</span>`:''}`;
 const art=document.createElement('canvas');
@@ -8422,14 +8430,14 @@ all.addEventListener('click',()=>{
 const n=achClaimAll();
 if(!n)return;
 persist();sfxChinJara();renderHub();
-walletToast(L(`成就 +${n.toLocaleString()} 錠`,`実績 +${n.toLocaleString()} 金塊`,`Achievements +${n.toLocaleString()} ingots`));
+walletToast(L(`成就 +${comma(n)} 錠`,`実績 +${comma(n)} 金塊`,`Achievements +${comma(n)} ingots`));
 });
 achHead.appendChild(all);
 }
 hubContent.appendChild(achHead);
 const achIcon=c=>(c.glyph?`<span>${c.glyph}</span>`:uiIcon(c.icon));
 setWall();
-const achName=(c,n)=>L(...c.t(c.money?n:n.toLocaleString('en-US')));
+const achName=(c,n)=>L(...c.t(c.money?n:comma(n)));
 const achBar=(c,s)=>`<span class="ach-bar"><u style="width:${Math.round(Math.min(1,s.cur / s.goal)*100)}%"></u><i>${c.money?'$':''}${achNum(Math.min(s.cur,s.goal))} / ${achNum(s.goal)}</i></span>`;
 const achTake=c=>{if(achClaim(c)){persist();sfxChinJara();renderHub();}};
 const states=ACH_CHAINS.map(c=>({c,s:achState(c)}));
@@ -9842,7 +9850,7 @@ const box=document.getElementById('kobanBox');
 if(!box)return;
 box.classList.toggle('hidden',!walletOn());
 const v=document.getElementById('hubKoban');
-if(v)v.textContent=walletState().gold.toLocaleString();
+if(v)v.textContent=comma(walletState().gold);
 }
 function goldUnit(){return walletOn()?L('御用金','御用金','Koban'):L('金錠','金塊','Ingots');}
 
@@ -12292,27 +12300,34 @@ let titleUp=false;
 
 function openTitle(next){
 const shop=window.SHOWA_TITLE;
-if(globalThis.__SHOWA_HEADLESS||!shop||!shop.up()){next();return;}
+if(globalThis.__SHOWA_HEADLESS||!shop||!shop.up()){openShop();next();return;}
 titleUp=true;
 if(shop.lit())unlockAudioOnGesture();
 shop.attach({
-lang:save.settings.lang,thud:sfxWoodThud,jara:sfxChinJara,
-leave:close=>norenWipe(()=>{close();titleUp=false;next();})
+lang:save.settings.lang,thud:sfxWoodThud,jara:sfxChinJara,busy:()=>hubStale,
+leave:close=>{openShop();norenWipe(()=>{close();titleUp=false;next();});}
 });
 warmShop(()=>!shop.lit());
 }
 
 
+const HUB_ICONS=['shout','record','help','gear','stages','codex','story','shop','rank','home','retry','cash','goal','balls','launch','dice','account','lock','versus','challenge'];
 let hubStale=true,hubEarly=false;
 function warmShop(idle){
-const ids=Object.keys(UI_ICONS).filter(id=>!(id in uiIconUrl)&&!/^art_|_[ab]$/.test(id));
+const rest=Object.keys(UI_ICONS).filter(id=>!(id in uiIconUrl)&&!/^art_|_[ab]$/.test(id));
+let ids=rest.filter(id=>HUB_ICONS.includes(id)),plate=false,inked=false;
 const soon=window.requestIdleCallback?fn=>requestIdleCallback(fn,{timeout:16}):fn=>setTimeout(fn,16);
 const one=()=>{
 if(!titleUp)return;
 if(ids.length){const t=performance.now();while(ids.length&&performance.now()-t<10)uiIcon(ids.shift());soon(one);return;}
+if(!plate){plate=true;vsCosEnsure();plateArt(plateMine().cos.plate,true);soon(one);return;}
+if(!hubStale){(1234).toLocaleString('en-US');return;}
+if(!inked){shopFonts.then(()=>{inked=true;soon(one);});return;}
 if(!idle())return;
+openShop();
 hubEarly=true;
 try{hubStale=false;renderHub();}finally{hubEarly=false;}
+ids=rest.filter(id=>!(id in uiIconUrl));soon(one);
 };
 if(document.readyState==='complete')soon(one);else window.addEventListener('load',()=>soon(one),{once:true});
 }
@@ -17427,7 +17442,7 @@ const key=id+(mini?'-mini':'');
 if(plateArtUrl[key])return plateArtUrl[key];
 const W=320,H=mini?52:172,cv=document.createElement('canvas');
 cv.width=W*2;cv.height=H*2;
-const c=cv.getContext('2d'),TAU=Math.PI*2;
+const c=cv.getContext('2d',{willReadFrequently:true}),TAU=Math.PI*2;
 c.scale(2,2);c.lineJoin='round';c.lineCap='round';
 const bx=mini?27:64,by=H / 2,u=mini?0.5:1;
 const rnd=(n=>()=>{n=(n*16807)%2147483647;return n / 2147483647;})(4711);
@@ -23497,7 +23512,7 @@ let fitLate=0;
 const refit=()=>{fitScreens();mo.takeRecords();};
 const mo=new MutationObserver(()=>{
 if(hubView.classList.contains('hidden')&&!document.querySelector('.modal:not(.hidden)'))return;
-fitScreens();mo.takeRecords();
+if(!titleUp){fitScreens();mo.takeRecords();}
 clearTimeout(fitLate);fitLate=setTimeout(refit,220);
 });
 mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
