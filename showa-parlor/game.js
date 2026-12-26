@@ -11586,6 +11586,7 @@ const hasMate=linkLive()&&run.pegs.some(p=>linkable(p)&&linkBase(p.type)!==linkB
 const btn=document.createElement('button');
 btn.type='button';
 btn.className=`part-key ${!run.wrenchMode&&run.selectedPeg===k?'active':''} ${hasMate?'has-mate':''}`;
+btn.dataset.part=k;
 btn.title=T(pt,'name');
 btn.setAttribute('aria-label',`${T(pt,'name')} ×${count}`);
 btn.innerHTML=`<canvas width="132" height="132"></canvas><span class="part-count">${count}</span>${fits(k)?sealHtml([mine]):''}`;
@@ -19577,6 +19578,209 @@ requestAnimationFrame(step);
 paint(0);
 requestAnimationFrame(step);
 }
+
+let pegShow=null;
+const PEG_SHOW_MS=1000;
+let slotSeen=[];
+const boardLooks=()=>({pegs:new Map(run.pegs.map(p=>[p,{type:p.type,lv:p.level||1}])),slots:slotSeen.slice(),bonus:run.eventSlotBonus||0,tulip:run.tulipOpen||0,cash:run.cash,bill:currentWaveBill(),balls:run.dropsLeft||0,inv:{...run.inventory}});
+const PETAL_SHUT=0.12,petalAngle=()=>0.55+(upNow().tulipBoost||0)*0.08;
+function drawPetals(c,angle,open,size){
+[-1,1].forEach(dir=>{
+c.save();
+c.translate(22+0.5*(CHUTE_X-22)+dir*24,H-86);
+c.rotate(dir*angle);
+c.scale(size,size);
+c.fillStyle=open?'#fde047':'#a82b24';
+c.strokeStyle=INK;
+c.lineWidth=2.5;
+c.beginPath();
+c.moveTo(0,0);c.lineTo(dir*12,-32);c.lineTo(0,-24);c.closePath();
+c.fill();c.stroke();
+c.restore();
+});
+}
+function drawFeverSign(c,n){
+c.fillStyle='rgba(168, 43, 36, 0.92)';
+c.strokeStyle='#fde047';
+c.lineWidth=1.6;
+c.beginPath();
+c.roundRect(CHUTE_X / 2-58,30,116,20,5);
+c.fill();c.stroke();
+c.fillStyle='#fde047';
+c.font='900 10.5px "Noto Serif TC", serif';
+c.textAlign='center';c.textBaseline='middle';
+c.fillText(`FEVER · ${L('花瓣全開','花弁開放','TULIP')} x${n}`,CHUTE_X / 2,40.5);
+}
+function playPegShow(before,done){
+const list=[];
+run.pegs.forEach(p=>{
+const o=before.pegs.get(p),lv=p.level||1;
+if(!o||(o.type===p.type&&o.lv===lv))return;
+const had=o.type!=='empty'&&o.type!=='pin',has=isModPeg(p);
+if(had||has)list.push({p,was:o.type,lv:o.lv,kind:!has?'gone':!had?'new':lv>o.lv?'up':'down',at:0.32});
+});
+const open=run.tulipOpen||0,petals=open>0&&before.tulip<=0,layers=!petals&&open>before.tulip;
+const slots=before.slots.length&&(petals||(run.eventSlotBonus||0)!==before.bonus)?before.slots:null;
+const hud=[['cash',cashDrums,run.cash],['bill',billDrums,currentWaveBill()],['balls',marbleRack,run.dropsLeft||0]]
+.map(([id,el,to])=>({id,el,from:Math.round(before[id]),to:Math.round(to)})).filter(h=>h.from!==h.to);
+const got=Object.keys(run.inventory).flatMap(k=>Array(Math.max(0,(run.inventory[k]||0)-(before.inv[k]||0))).fill(k));
+if(!(list.length||slots||petals||layers||hud.length||got.length)||stillMotion()||globalThis.__SHOWA_HEADLESS){done();return;}
+const melt=list.some(d=>d.kind==='gone');
+list.forEach((d,i)=>{if(d.kind==='up'&&melt)d.at=0.55;if(d.kind==='new')d.at=0.36+i*0.16;});
+const cover=document.createElement('div');
+cover.className='peg-show-cover';
+let timer=0;
+const end=()=>{
+if(!pegShow||pegShow.end!==end)return;
+pegShow=null;
+clearTimeout(timer);
+cover.remove();
+hud.forEach(h=>{h.el.classList.remove('hud-hit');if(h.id==='balls'){[...h.el.children].forEach(d=>{d.style.opacity=d.style.transform='';});h.el.dataset.key='';}});
+if(run){if(got.length)renderPartDrawer();updatePlayHUD();done();}
+};
+pegShow={list,slots,petals,hud,fly:[],layers:layers?before.tulip:0,t:0,last:performance.now(),end};
+const watch=()=>{if(performance.now()-pegShow.last>1500)end();else timer=setTimeout(watch,500);};
+timer=setTimeout(watch,500);
+cover.addEventListener('click',end);
+document.body.appendChild(cover);
+hud.forEach(h=>{
+const d=h.to-h.from,r=h.el.getBoundingClientRect(),tag=document.createElement('b');
+if(!r.width)return;
+tag.className=`hud-slip${(h.id==='bill')===d<0?'':' pay'}`;
+tag.textContent=`${d<0?'−':'+'}${h.id==='balls'?'':'$'}${Math.abs(d).toLocaleString()}`;
+tag.style.left=`${r.left+r.width / 2}px`;tag.style.top=`${r.bottom+4}px`;
+cover.appendChild(tag);
+h.el.classList.add('hud-hit');
+});
+paintHudShow(0);
+const mid=canvas.getBoundingClientRect(),seen={};
+got.forEach((k,i)=>{
+const cell=pegShop.querySelector(`[data-part="${k}"]`),r=cell&&cell.getBoundingClientRect();
+if(!r||!r.width)return;
+const pic=document.createElement('canvas'),g=pic.getContext('2d');
+pic.width=pic.height=176;g.scale(4,4);
+drawShowaPeg(g,k,22,22,16,run.theme,2,0.3,false,1);
+pic.className='part-fly';
+cover.appendChild(pic);
+seen[k]=(seen[k]||0)+1;
+pegShow.fly.push({pic,cell,n:(before.inv[k]||0)+seen[k],at:0.28+i*0.1,x0:mid.left+mid.width / 2+(i-(got.length-1) / 2)*74,y0:mid.top+mid.height*0.45,x1:r.left+r.width / 2,y1:r.top+r.height / 2,size:r.width});
+const had=before.inv[k]||0;
+cell.classList.toggle('awaiting',!had);
+cell.querySelector('.part-count').textContent=had;
+});
+paintPartFly(0);
+}
+function paintPartFly(t){
+pegShow.fly.forEach(d=>{
+const f=Math.max(0,Math.min(1,(t-d.at) / 0.34)),e=f*f*(3-2*f),inn=Math.min(1,t / 0.12);
+const x=d.x0+(d.x1-d.x0)*e,y=d.y0+(d.y1-d.y0)*e-Math.sin(e*Math.PI)*46,w=72+(d.size-72)*e;
+d.pic.style.transform=`translate(${x}px, ${y}px) scale(${w / 72*(1.5-0.5*inn)})`;
+d.pic.style.opacity=f>=1?0:inn;
+if(f<1||d.landed)return;
+d.landed=true;
+d.cell.classList.remove('awaiting');
+d.cell.querySelector('.part-count').textContent=d.n;
+d.cell.classList.remove('hud-hit');void d.cell.offsetWidth;d.cell.classList.add('hud-hit');
+sfxWoodThud();
+});
+}
+function paintHudShow(t){
+const f=Math.max(0,Math.min(1,(t-0.2) / 0.45)),e=1-(1-f)*(1-f);
+pegShow.hud.forEach(h=>{
+if(h.id!=='balls'){renderDrums(h.el,h.from+(h.to-h.from)*e,4);return;}
+[...h.el.children].forEach((d,i)=>{
+const lo=Math.min(h.from,h.to),hi=Math.max(h.from,h.to);
+d.style.display=i<hi?'':'none';
+if(i<lo||i>=hi)return;
+const on=h.to>h.from?e:1-e;
+d.style.opacity=on;d.style.transform=`translateY(${(1-on)*(h.to>h.from?-14:14)}px)`;
+});
+});
+}
+function drawPegShow(c){
+
+const now=performance.now(),from=pegShow.t,t=pegShow.t=Math.min(1,from+Math.min(50,now-pegShow.last) / PEG_SHOW_MS),clamp=x=>Math.max(0,Math.min(1,x));
+pegShow.last=now;
+if(pegShow.list.some(d=>d.kind!=='up'&&from<d.at&&t>=d.at))sfxWoodThud();
+const slotAt=i=>pegShow.petals?0.42:0.2+i*0.06,changed=pegShow.slots?slotSeen.map((n,i)=>pegShow.slots[i].total!==n.total):[];
+if(changed.some((on,i)=>on&&from<slotAt(i)&&t>=slotAt(i))||(pegShow.layers&&from<0.35&&t>=0.35))sfxGearTick();
+if(t>=1)setTimeout(pegShow.end,0);
+paintHudShow(t);
+paintPartFly(t);
+if(!(pegShow.list.length||pegShow.slots||pegShow.petals||pegShow.layers||pegShow.fly.length))return;
+c.save();
+tracePlayfieldArch(c);c.clip();
+c.fillStyle=`rgba(20, 13, 10, ${0.72*clamp(t / 0.1)})`;
+c.fillRect(0,0,W,H);
+c.restore();
+const part=(d,type,lv,y,sx,sy,a)=>{
+c.save();c.globalAlpha=a;c.translate(d.p.x,y);c.scale(sx,sy);
+drawShowaPeg(c,type,0,0,d.p.r,run.theme,0,d.p.spin,false,lv,d.p.dir||1);
+c.restore();
+};
+const star=(x,y,r,a)=>{
+c.save();c.globalAlpha=a;c.beginPath();
+for(let i=0;i<10;i++){const g=-Math.PI / 2+i*Math.PI / 5,q=i%2?r*0.45:r;c.lineTo(x+Math.cos(g)*q,y+Math.sin(g)*q);}
+c.closePath();c.fillStyle='#fde047';c.strokeStyle='#211a1e';c.lineWidth=3;c.lineJoin='round';c.stroke();c.fill();c.restore();
+};
+const slotW=(CHUTE_X-22) / 5;
+changed.forEach((on,i)=>{
+if(!on)return;
+const k=(t-slotAt(i)) / 0.2,now2=k>=0.5,o=now2?slotSeen[i]:pegShow.slots[i],pop=k>0.5?0.22*clamp(1-(k-0.5) / 0.9):0;
+c.save();
+c.translate(22+(i+0.5)*slotW,H-44);
+c.scale(1.1+pop,(1.25+pop)*Math.max(0.06,k>0&&k<1?Math.abs(Math.cos(k*Math.PI)):1));
+c.fillStyle=now2?'#fde047':o.zero?'#160e0a':o.jack?'#a82b24':'#26140b';
+c.strokeStyle=INK;c.lineWidth=2.5;
+c.fillRect(-slotW / 2+12,-18,slotW-24,36);c.strokeRect(-slotW / 2+12,-18,slotW-24,36);
+c.fillStyle=now2?INK:'#f3e6cb';
+c.font='900 25px "Noto Serif TC", serif';c.textAlign='center';c.textBaseline='middle';
+c.fillText(`x${o.total}`,0,1);
+c.restore();
+});
+if(pegShow.petals){
+const f=clamp((t-0.14) / 0.28),swing=f>=1?1:1-Math.cos(f*Math.PI*2.5)*(1-f);
+drawPetals(c,PETAL_SHUT+(petalAngle()-PETAL_SHUT)*(f>0?swing:0),f>0.2,1.7);
+}
+if(pegShow.layers){
+const k=t-0.35,z=1.5+(k>0?0.5*clamp(1-k / 0.2):0);
+c.save();c.translate(CHUTE_X / 2,48);c.scale(z,z);c.translate(-CHUTE_X / 2,-40);
+drawFeverSign(c,k>=0?run.tulipOpen:pegShow.layers);c.restore();
+}
+const gone=pegShow.list.find(d=>d.kind==='gone');
+pegShow.list.forEach(d=>{
+const{p,at}=d,lv=p.level||1,k=t-at,big=1.6,pop=k>0?0.5*clamp(1-k / 0.16):0;
+if(d.kind==='gone'){
+const m=clamp(t / 0.5);
+drawShowaPeg(c,p.type,p.x,p.y,p.r,run.theme,0,0,false,1);
+if(m<1)part(d,d.was,d.lv,p.y+m*m*16,big*(1+m*0.5),big*(1-m*0.85),1-m*m);
+return;
+}
+if(d.kind==='new'){
+const f=clamp(t / at),y=p.y-(1-f*f)*150-(k>0?Math.sin(clamp(k / 0.18)*Math.PI)*10:0);
+if(k<0)drawShowaPeg(c,'empty',p.x,p.y,p.r,run.theme);
+part(d,p.type,lv,y,big,big,clamp(t / 0.12));
+return;
+}
+const flip=k>=0,shake=d.kind==='down'&&k>0?Math.sin(k*90)*5*clamp(1-k / 0.2):0;
+const n=Math.max(d.lv,lv),R=13,y=p.y-p.r*big-24;
+c.save();c.translate(shake,0);
+part(d,p.type,flip?lv:d.lv,p.y,big+(d.kind==='up'?pop:0),big+(d.kind==='up'?pop:0),1);
+c.restore();
+for(let i=0;i<n;i++){
+const x=Math.max(R*3+8,Math.min(CHUTE_X-R*3-8,p.x))+(i-(n-1) / 2)*R*2.2,extra=i>=Math.min(d.lv,lv);
+if(!extra)star(x,y,R,1);
+else if(d.kind==='up'){const e=clamp((k-(i-d.lv)*0.07) / 0.12);if(e>0)star(x,y,R*(2.4-1.4*e),e);}
+else{const f=clamp(k / 0.45);star(x+f*14,y-Math.sin(f*Math.PI*0.6)*12+f*f*90,R,1-f*f);}
+}
+});
+const up=gone&&pegShow.list.find(d=>d.kind==='up');
+if(up&&t>0.3&&t<0.57)for(let i=0;i<3;i++){
+const f=clamp((t-0.3-i*0.03) / 0.2),x=gone.p.x+(up.p.x-gone.p.x)*f,y=gone.p.y+(up.p.y-gone.p.y)*f-Math.sin(f*Math.PI)*60;
+c.beginPath();c.arc(x,y,9-i*2,0,7);c.fillStyle='#f08a2c';c.strokeStyle='#211a1e';c.lineWidth=2;c.stroke();c.fill();
+}
+}
+
 function openParlorEvent(onDone){
 const cut=rate=>`−$${Math.round(run.cash*rate).toLocaleString()}`;
 const modPeg=p=>p.type!=='empty'&&p.type!=='basic'&&p.type!=='pin'&&p.type!=='plank';
@@ -19889,7 +20093,7 @@ eventModal.style.setProperty('--wood-back',`url(${woodTexture('back')})`);
 eventAcceptBtn.textContent=ev.accept;
 eventDeclineBtn.textContent=L('不用了','やめておく','No thanks');
 eventAcceptBtn.onclick=()=>{
-const full=new Set(run.pegs.filter(p=>p.level===3));
+const full=new Set(run.pegs.filter(p=>p.level===3)),before=boardLooks();
 const res=ev.apply();
 dayTick('events');
 const grown=run.pegs.find(p=>modPeg(p)&&p.level===3&&!full.has(p));
@@ -19900,8 +20104,10 @@ renderPartDrawer();
 updatePlayHUD();
 const close=()=>{
 eventModal.classList.add('hidden');
+playPegShow(before,()=>{
 onDone();
 if(grown&&playOn('branch')&&BRANCHES[grown.type])setTimeout(()=>openBranchPick(grown),120);
+});
 };
 if(!res){close();return;}
 
@@ -22525,6 +22731,7 @@ const hasStock=(run.inventory[run.selectedPeg]||0)>0;
 const showHoles=hasStock&&!run.wrenchMode&&run.selectedPeg!=='plank'&&!run.balls.some(b=>b.inPlay);
 const sealNow=!run.vs&&!run.balls.length?sectNow():'';
 run.pegs.forEach(p=>{
+if(pegShow&&pegShow.list.some(d=>d.p===p))return;
 if(p.pulled){
 ctx.fillStyle='rgba(36, 25, 18, 0.45)';
 ctx.beginPath();ctx.arc(p.x,p.y,1.8,0,Math.PI*2);ctx.fill();
@@ -22655,25 +22862,14 @@ if(run.tulipOpen>0)totalM+=2+(upNow().tulipBoost||0);
 totalM+=vsEv('center',0);
 }
 const isJackpot=mult>=5;
+slotSeen[idx]={total:totalM-(isNeonSpot?3:0),zero:baseSlot===0,jack:isJackpot};
 const px=22+idx*slotW+12;
 const py=H-62;
 const pw=slotW-24;
 const ph=36;
 
 if(isCenter){
-const openAngle=run.tulipOpen>0?(0.55+(upNow().tulipBoost||0)*0.08):0.12;
-[-1,1].forEach(dir=>{
-ctx.save();
-ctx.translate(22+2.5*slotW+dir*24,H-86);
-ctx.rotate(dir*openAngle);
-ctx.fillStyle=run.tulipOpen>0?'#fde047':'#a82b24';
-ctx.strokeStyle=INK;
-ctx.lineWidth=2.5;
-ctx.beginPath();
-ctx.moveTo(0,0);ctx.lineTo(dir*12,-32);ctx.lineTo(0,-24);ctx.closePath();
-ctx.fill();ctx.stroke();
-ctx.restore();
-});
+if(!(pegShow&&pegShow.petals))drawPetals(ctx,run.tulipOpen>0?petalAngle():PETAL_SHUT,run.tulipOpen>0,1);
 }
 
 if((idx===0||idx===4)&&run.edgeSpringsLeft&&run.edgeSpringsLeft[idx===0?0:1]>0){
@@ -22972,16 +23168,7 @@ ctx.strokeStyle=`rgba(253, 224, 71, ${(0.45+pulse*0.45).toFixed(2)})`;
 ctx.lineWidth=8;
 tracePlayfieldArch(ctx);
 ctx.stroke();
-ctx.fillStyle='rgba(168, 43, 36, 0.92)';
-ctx.strokeStyle='#fde047';
-ctx.lineWidth=1.6;
-ctx.beginPath();
-ctx.roundRect(CHUTE_X / 2-58,30,116,20,5);
-ctx.fill();ctx.stroke();
-ctx.fillStyle='#fde047';
-ctx.font='900 10.5px "Noto Serif TC", serif';
-ctx.textAlign='center';ctx.textBaseline='middle';
-ctx.fillText(`FEVER · ${L('花瓣全開','花弁開放','TULIP')} x${run.tulipOpen}`,CHUTE_X / 2,40.5);
+drawFeverSign(ctx,run.tulipOpen);
 ctx.restore();
 }
 ctx.strokeStyle='#160d08';
@@ -22995,6 +23182,7 @@ ctx.stroke();
 
 drawCoachOverlay(ctx);
 
+if(pegShow)drawPegShow(ctx);
 ctx.restore();
 }
 
@@ -23073,6 +23261,7 @@ autoFireSync();
 });
 function soloPaused(){
 if(!run||run.vs)return false;
+if(pegShow)return true;
 return PAUSE_MODALS.some(id=>{const el=document.getElementById(id);return el&&(el.classList.contains('modal')||el.classList.contains('tour-overlay'))&&!el.classList.contains('hidden');});
 }
 let last=performance.now();
@@ -24230,6 +24419,7 @@ if(window.GameFeedback&&window.GameFeedback.close())return;
 if(tourOverlay&&!tourOverlay.classList.contains('hidden')){closeSpotlightTour(true);return;}
 if(storyScene&&!storyScene.classList.contains('hidden')){closeStory(true);return;}
 if(closeTopModal())return;
+if(pegShow){pegShow.end();return;}
 if(eventModal&&!eventModal.classList.contains('hidden')){if(eventDeclineBtn)eventDeclineBtn.click();return;}
 if(gameView&&!gameView.classList.contains('hidden')){
 if(backToHubBtn)backToHubBtn.click();
