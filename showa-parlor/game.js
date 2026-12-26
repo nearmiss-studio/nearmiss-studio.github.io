@@ -1796,18 +1796,31 @@ c.lineWidth=2;
 for(let i=0;i<AD_TV.perDay;i++){c.fillStyle=i<left?'#ffd94a':'#4a2c18';c.beginPath();c.arc(97,36+i*15,5,0,Math.PI*2);c.fill();c.stroke();}
 c.restore();
 }
+
+function earnButton(need){
+const st=earnStage(),n=stage0FarmReward(true);
+return{label:st?L('賺金錠','金塊を稼ぐ','Earn ingots'):L(`打第壹關 +${n}`,`第壱関 +${n}`,`Stage 1 +${n}`),sub:L(`還差 ${need} 錠`,`あと ${need}`,`${need} short`),onClick:()=>(st?openEarn(need):enterStage(0,'campaign'))};
+}
 function openGemShort(need){
 if(adTvOn()&&adTvLeft()>0){openAdTv(need);return;}
+openEarn(need);
+}
+function openEarn(need){
 
 if(globalThis.__SHOWA_HEADLESS){walletToast(L(`還差 ${need} 錠`,`あと ${need} 塊`,`${need} ingots short`));return;}
+
+const st=earnStage(),free=L('免費入場','入場無料','Free entry'),guest=st&&guestHint();
+const rows=[st?[st,earnNet(st),(payLater(st)?free:L(`門票 ${stageEntryFee(st)}`,`入場料 ${stageEntryFee(st)}`,`Fee ${stageEntryFee(st)}`))+(guest?`<br>${guest}`:'')]:[STAGES[0],stage0FarmReward(true),free]];
 openModeSheet({
-title:L('金錠不夠','金塊不足','Not enough ingots'),draw:cv=>drawModeIcon(cv,'ingot'),
+title:L(`還差 ${need} 錠`,`あと ${need} 塊`,`${need} ingots short`),
 sheet:()=>({
-lead:L(`還差 ${need} 錠`,`あと ${need} 塊`,`${need} ingots short`),
-buttons:[
-{label:L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`),onClick:()=>enterStage(0,'campaign')},
-{label:L('去兌換','両替所へ','Get Ingots'),cls:'secondary',onClick:goShop}
-]
+raw:rows.map(([s,n,sub])=>`<button type="button" class="earn-row" data-st="${s.id}"><img src="./vista_ch${s.ch||0}.webp" alt="" /><span><b>${L(`第 ${s.id+1} 關`,`第${s.id+1}台`,`Stage ${s.id+1}`)}</b><small>${sub}</small></span><em><i class="pu ingot"></i>+${n}</em></button>`).join('')
++`<div class="earn-foot"><button type="button" data-go="shop">${L('去兌換','両替所へ','Get Ingots')}</button><button type="button" data-go="" data-esc>${L('返回','戻る','Back')}</button></div>`,
+mount:body=>{
+body.querySelectorAll('.earn-row').forEach(x=>x.addEventListener('click',()=>{closeModeSheet();enterStage(Number(x.dataset.st),'campaign');}));
+body.querySelectorAll('[data-go]').forEach(x=>x.addEventListener('click',()=>{sfxWoodThud();closeModeSheet();if(x.dataset.go)goShop();}));
+},
+noBack:true
 })
 });
 }
@@ -1817,7 +1830,7 @@ openDemoPaper({
 title:L('看廣告拿金錠','広告で金塊','Watch & Earn'),tag:`+${n}`,
 say:need?L(`還差 ${need} 錠`,`あと ${need} 塊`,`${need} ingots short`):L(`今天還有 ${left} 次`,`今日はあと ${left} 回`,`${left} left today`),
 demo:(c,s)=>{c.fillStyle='#f0dcb0';c.fillRect(0,0,300,170);c.translate(60,13);c.scale(1.5,1.5);drawAdTv(c,s,left);},
-buttons:(need?[[L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`),'ghost',()=>enterStage(0,'campaign')]]:[[L('去商店','商店へ','Shop'),'ghost',()=>goShop()]])
+buttons:(need?[earnStage()?[L('打台賺','打って稼ぐ','Play & earn'),'ghost',()=>openEarn(need)]:[L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`),'ghost',()=>enterStage(0,'campaign')]]:[[L('去商店','商店へ','Shop'),'ghost',()=>goShop()]])
 .concat([[L('看廣告','広告を見る','Watch'),'',adTvWatch]],need?[[L('先不要','やめる','Not now'),'ghost wide',()=>{},1]]:[])
 });
 }
@@ -3141,7 +3154,7 @@ function marbleLv(id){return clampMarbleLv((save.marbleLv||{})[id]);}
 
 function marbleUpCost(m,toLv){
 
-const base=Math.max(1200,m.gift?1200:(m.price||0));
+const base=m.gift?1200:Math.max(500,m.price||0);
 if(toLv<=1)return Math.round(base*0.25)+80;
 if(toLv===2)return Math.round(base*0.6)+200;
 return Math.round(base*2)+1000;
@@ -3393,10 +3406,27 @@ const next=STAGE_ENTRY_FEES.findIndex((_,i)=>!save.clearedStages.includes(i));
 return STAGE_ENTRY_FEES[next<0?STAGE_ENTRY_FEES.length-1:next];
 }
 
-
 function stage0FarmReward(alreadyCleared){
-return alreadyCleared?Math.max(30,Math.ceil(newestStageFee() / 20)*10):STAGES[0].reward;
+return alreadyCleared?30:STAGES[0].reward;
 }
+const repeatReward=st=>(st.id===0?stage0FarmReward(true):Math.max(35,Math.round(st.reward*0.72)));
+
+
+function earnStage(){
+const n=save.clearedStages.length;
+let best=null,top=0;
+STAGES.forEach(st=>{
+if(st.id===0||st.boss||(st.ch||0)>=CAMPAIGN_CHAPTERS||!save.clearedStages.includes(st.id))return;
+const sure=Math.max(0.1,Math.min(0.9,0.3*(save.bestScores[st.id]||0) / st.bills[st.bills.length-1]+0.04*(n-1-st.id)));
+const worth=earnNet(st)*sure;
+if(worth>top){best=st;top=worth;}
+});
+return best;
+}
+const payLater=st=>{const e=save.gems<newestStageFee()?earnStage():null;return!!(e&&st&&e.id===st.id);};
+const earnNet=st=>repeatReward(st)-stageEntryFee(st);
+const earnName=st=>L(`第 ${st.id+1} 關 +${earnNet(st)}`,`第${st.id+1}台 +${earnNet(st)}`,`Stage ${st.id+1} +${earnNet(st)}`);
+const guestHint=()=>(featureOn('versus')&&guestSt().n<GUEST_PER_DAY?L('可能有客人','客が来るかも','Guest may visit'):'');
 
 function endlessEntryFee(){
 return 30;
@@ -7808,6 +7838,7 @@ const displayStage=fStages.find(st=>isStageUnlocked(st)&&!(save.clearedStages||[
 const chairsNext=displayCh===9&&chairsOpen()&&storyFresh('chairs');
 const fFee=chairsNext?0:stageEntryFee(displayStage);
 const canAffordNext=save.gems>=fFee;
+const earn=canAffordNext?null:earnStage();
 const synOk=isMarbleSynergy(displayCh,mObj.id);
 const recoIds=REGION_MARBLE_RECO[displayCh]||[];
 const recoNames=recoIds.map(id=>{
@@ -7870,7 +7901,7 @@ hero.innerHTML=`
           <div class="home-ticket-wrap">
             <button id="parlorPlayBtn" class="home-ticket${canAffordNext?'':' low-gems'}" type="button">
               ${canAffordNext?`<i class="ticket-no">${ticketNo}</i>`:''}
-              <span class="ticket-main"><strong>${canAffordNext?ticketName:L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`)}</strong>${canAffordNext?'':`<small>${L('門票','入場料','Fee')} <i class="pu ingot"></i>${fFee}</small>`}</span>
+              <span class="ticket-main"><strong>${canAffordNext?ticketName:earn?earnName(earn):L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`)}</strong>${canAffordNext?'':`<small>${L(`離下一關還差 ${fFee-save.gems}`,`次の台まであと ${fFee-save.gems}`,`${fFee-save.gems} short for next`)}</small>`}</span>
               <span class="ticket-stub"><b>${chairsNext?L('入座','着席','SIT'):canAffordNext&&displayStage.boss?L('首領戰','ボス戦','BOSS'):L('開始','開始','START')}</b><small>${canAffordNext&&fFee>0?`<i class="pu ingot"></i>${fFee}`:L('免費','無料','Free')}</small></span>
             </button>
           </div>
@@ -7931,7 +7962,7 @@ renderHub();
 }
 hero.querySelector('#parlorPlayBtn').addEventListener('click',()=>{
 if(chairsNext){sfxWoodThud();startChairs();return;}
-enterStage(canAffordNext?displayStage.id:0,'campaign');
+enterStage(canAffordNext?displayStage.id:earn?earn.id:0,'campaign');
 });
 hero.querySelector('#parlorRegionBtn').addEventListener('click',()=>{
 activeChapter=displayCh;
@@ -8119,7 +8150,8 @@ hubContent.appendChild(vistaCard);
 if(regionStages.some(st=>isStageUnlocked(st)&&stageEntryFee(st)>save.gems)){
 const lowBanner=document.createElement('div');
 lowBanner.className='low-gems-banner';
-lowBanner.innerHTML=`<span>${L(`金錠不夠？第壹關免費，+${stage0FarmReward(true)} 錠`,`金塊不足？第壱関は無料で +${stage0FarmReward(true)}`,`Short on ingots? Stage 1 is free: +${stage0FarmReward(true)}`)}</span>`;
+const earn=earnStage();
+lowBanner.innerHTML=`<span>${earn?`${L('金錠不夠？','金塊不足？','Short on ingots? ')}${earnName(earn)}`:L(`金錠不夠？第壹關免費，+${stage0FarmReward(true)} 錠`,`金塊不足？第壱関は無料で +${stage0FarmReward(true)}`,`Short on ingots? Stage 1 is free: +${stage0FarmReward(true)}`)}</span>`;
 hubContent.appendChild(lowBanner);
 }
 
@@ -8132,10 +8164,10 @@ regionStages.forEach(st=>{
 const cleared=save.clearedStages.includes(st.id);
 const stUnlocked=isStageUnlocked(st);
 const best=save.bestScores[st.id]||0;
-const fee=stageEntryFee(st);
+const fee=payLater(st)?0:stageEntryFee(st);
 const canAfford=save.gems>=fee;
 
-const repeatEst=st.id===0?stage0FarmReward(true):Math.max(35,Math.round(st.reward*0.72));
+const repeatEst=repeatReward(st);
 const card=document.createElement('div');
 card.className=`stage-tix${st.boss?' boss':''}${!stUnlocked?' locked':cleared?' cleared':' next'}`;
 const artDrop=getStageArtifact(st.id);
@@ -9534,7 +9566,7 @@ facts:[
 rules:L('無限波次：每 3 波換盤面並加贈小物，每 4 波出現首領詞綴。','無限ウェーブ：3波ごとに盤面変更と縁起物、4波ごとにボス規則。','Infinite waves: new board and relic every 3 waves, boss rule every 4.'),
 buttons:eCan
 ?[{label:L('進入無盡挑戰','無尽に挑む','Enter Endless'),onClick:()=>enterStage(0,'endless')}]
-:[{label:L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`),sub:L(`還差 ${eFee-save.gems} 錠`,`あと ${eFee-save.gems}`,`${eFee-save.gems} short`),onClick:()=>enterStage(0,'campaign')},{label:L('去兌換','両替所へ','Get Ingots'),cls:'secondary',onClick:goShop}]
+:[earnButton(eFee-save.gems),{label:L('去兌換','両替所へ','Get Ingots'),cls:'secondary',onClick:goShop}]
 })
 }
 ].filter(Boolean));
@@ -9601,7 +9633,7 @@ lead:L('找對手，或用房號約朋友','相手を探す、または部屋番
 html:vsFlow,
 rules:vsRules,
 buttons:[netOk&&!ladderCanPayFee()
-?{label:L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`),sub:L(`入場費還差 ${ladderMyFee()-save.gems} 錠`,`入場料あと ${ladderMyFee()-save.gems}`,`${ladderMyFee()-save.gems} short for entry`),onClick:()=>enterStage(0,'campaign')}
+?earnButton(ladderMyFee()-save.gems)
 :netOk
 ?{label:L('找對手','相手を探す','Find a rival'),sub:ladderMyFee()?(ladderFeeByKoban(ladderMyFee())?L(`排位入場費 ${feeInKoban(ladderMyFee())} 御用金`,`入場料 御用金 ${feeInKoban(ladderMyFee())}`,`Entry fee ${feeInKoban(ladderMyFee())} Koban`):L(`排位入場費 ${ladderMyFee()} 錠`,`入場料 ${ladderMyFee()}`,`Entry fee ${ladderMyFee()}`)):'',onClick:()=>seekStart()}
 :{label:L('連線伺服器尚未設定','サーバー未設定','Server not configured'),disabled:true,cls:'secondary'}]
@@ -12071,7 +12103,7 @@ const starterRelics=[];
 const week=mode==='weekly'?getWeekConfig():null;
 const ups=week?WEEK_UPS:(save.upgrades||{});
 
-let entryFee=0;
+let entryFee=0,lateFee=0;
 if(mode==='endless'&&!forceCoach){
 const fee=endlessEntryFee();
 if(save.gems<fee){
@@ -12084,7 +12116,8 @@ persist();
 }
 entryFee=fee;
 }else if(mode==='campaign'&&!forceCoach){
-const fee=stageEntryFee(stage);
+lateFee=!opts.tier&&payLater(stage)?stageEntryFee(stage):0;
+const fee=lateFee?0:stageEntryFee(stage);
 if(fee>0){
 if(save.gems<fee){
 const short=fee-save.gems;
@@ -12141,6 +12174,7 @@ vsFixed:mode==='versus',
 t0:Date.now(),
 mode,
 entryFee,
+lateFee,
 billTier:mode==='campaign'&&billTierCan(stage.id,opts.tier)?opts.tier:0,
 dayBills,
 stage,marble,theme,
@@ -13254,7 +13288,7 @@ const HUB_TOURS=[
 {target:'#parlorVista',title:L('三關一區，一路打到帝都','3台で1地域、帝都を目指そう','Three stages a region, all the way to Teito'),body:L('共十區三十關\n點風景，看日本地圖','全10地域・30台\n景色を押すと日本地図','10 regions, 30 stages\nTap the view for the map')}
 ]},
 {id:'replay',when:()=>onHome()&&nextFeeShort(),steps:()=>[
-{target:'#parlorRegionBtn',title:L('想重打，來這裡選關','もう一度打つなら、ここから','Replay any stage from here'),body:L('金錠不夠時，第 1 關免費入場','金塊が足りない時、第1台は無料','Out of ingots? Stage 1 is free')}
+{target:'#parlorRegionBtn',title:L('想重打，來這裡選關','もう一度打つなら、ここから','Replay any stage from here'),body:L('金錠不夠時，會有一關免費入場','金塊が足りない時、入場無料の台がある','Out of ingots? One stage is free to enter')}
 ]},
 {id:'codex',when:()=>onHome()&&(save.clearedStages||[]).length>=2,steps:()=>[
 {target:'.b-tab[data-tab="codex"]',title:L('手帖開放了','手帖が開いた','Your notebook is open'),body:L('每天三張懸賞，做到就領金錠','毎日3枚の懸賞、達成で金塊','Three bounties a day, paid in ingots')}
@@ -13388,7 +13422,7 @@ runTourCalm=0;
 if(!run||run.vs||run.mode!=='campaign'||run.gameOver||storyOpen||bossIntroOpen||gameView.classList.contains('hidden'))return;
 const drafting=!draftModal.classList.contains('hidden');
 if([...document.querySelectorAll('.modal:not(.hidden)')].some(m=>m!==draftModal))return;
-if(!drafting&&(run.inDraft||run.balls.length||run.charging||run.tourWave===run.wave
+if(!drafting&&(pegShow||run.inDraft||run.balls.length||run.charging||run.tourWave===run.wave
 ||!regionArrivalStamp.classList.contains('hidden')||!boardRuleBanner.classList.contains('hidden')))return;
 runTourCalm=calm+1;
 if(runTourCalm<4)return;
@@ -14511,6 +14545,7 @@ run.offer=picks;
 draftChoices.innerHTML='';
 draftChoices.classList.remove('picked');
 draftChoices.classList.toggle('four',picks.length>3);
+let overclockFrom=null;
 picks.forEach(pk=>{
 const btn=document.createElement('button');
 btn.type='button';
@@ -14546,6 +14581,7 @@ const more=run.draftPicks>0;
 if(!more)draftChoices.classList.add('picked');
 btn.classList.add('chosen');
 draftRerollBtn.disabled=true;
+if(pk.kind==='wild_overclock')overclockFrom=boardLooks();
 applyDraftPick(pk);
 pk.taken=true;
 paintDraftRecipe();
@@ -14567,8 +14603,14 @@ if(run!==picked)return;
 draftModal.classList.add('hidden');
 renderPartDrawer();
 updatePlayHUD();
-cgGameplayStart();
-showBillStamp(250);
+const go=()=>{
+cgGameplayStart();showBillStamp(250);
+
+const grown=overclockFrom&&playOn('branch')?picked.pegs.filter(p=>p.level===3&&!p.branch&&BRANCHES[p.type]):[];
+const ask=()=>{const p=grown.shift();if(p&&run===picked)openBranchPick(p,ask);};
+if(grown.length)setTimeout(ask,120);
+};
+if(overclockFrom){if(!stillMotion())sfxChinJara();playPegShow(overclockFrom,go);}else go();
 },480);
 });
 draftChoices.appendChild(btn);
@@ -14612,7 +14654,7 @@ function closeReward(){
 const st=run.stage,done=save.clearedStages.includes(st.id);
 const base=st.id===0?stage0FarmReward(done):done?Math.max(35,Math.round(st.reward*0.72)):st.reward;
 return Math.round(base*(hasArtifactSet('imperial')?1.15:1))+Math.round(base*cashBonus().rate)
-+(run.billTier>stageSeal(st.id)?billTierReward(st,run.billTier):0);
++(run.billTier>stageSeal(st.id)?billTierReward(st,run.billTier):0)-(run.lateFee||0);
 }
 
 function paintCloseEarly(){
@@ -14798,7 +14840,7 @@ reward=run.stage.id===0
 :(alreadyCleared?Math.max(35,Math.round(run.stage.reward*0.72)):run.stage.reward);
 }else{
 const wavesCleared=Math.max(0,run.wave-1);
-reward=run.entryFee>0
+reward=run.lateFee?0:run.entryFee>0
 ?failRefund(run.entryFee,wavesCleared,(run.stage.bills&&run.stage.bills.length)||5,!alreadyCleared)
 :Math.max(10,run.wave*10);
 }
@@ -14844,6 +14886,7 @@ reward=Math.round(reward*1.15);
 if(sealInfo)reward+=sealInfo.amt;
 const cashUp=won?cashBonus():{rate:0,next:null};
 reward+=Math.round(baseReward*cashUp.rate);
+if(won&&run.lateFee)reward-=run.lateFee;
 save.gems+=reward;
 
 const passPts=passAddPts(weekRes?(weekRes.from<1&&weekRes.reach>=1?PASS.daily:0):run.mode==='endless'?Math.min(PASS.endlessCap,run.wave*PASS.endlessWave)
@@ -14997,7 +15040,7 @@ modalNextBtn.classList.toggle('hidden',!nextSt);
 modalDoubleAdBtn.classList.toggle('gold',!!nextSt);
 modalNextBtn.innerHTML=nextSt?`${L('下一關','次の台へ','Next stage')}${nextFee?`<span class="cost"><i class="pu ingot"></i>${nextFee}</span>`:''}`:'';
 document.getElementById('endActions').classList.toggle('stack',!!nextSt);
-document.getElementById('endGemNote').textContent=!won&&run.entryFee>0&&reward>0?L('退還門票','入場料返還','fee refund'):cashUp.rate?L(`營收加成 ${cashUp.rate*100}%`,`売上ボーナス ${cashUp.rate*100}%`,`${cashUp.rate*100}% earnings bonus`):'';
+document.getElementById('endGemNote').textContent=!won&&run.entryFee>0&&reward>0?L('退還門票','入場料返還','fee refund'):run.lateFee?(won?L('已扣門票','入場料差引','after fee'):L('沒有扣錢','支払いなし','nothing lost')):cashUp.rate?L(`營收加成 ${cashUp.rate*100}%`,`売上ボーナス ${cashUp.rate*100}%`,`${cashUp.rate*100}% earnings bonus`):'';
 const passEl=document.getElementById('endPassGain');
 passEl.classList.toggle('hidden',!passPts);
 passEl.innerHTML=passPts?`${uiIcon('pass')}<strong>+${passPts}</strong>`:'';
@@ -19670,6 +19713,8 @@ c.beginPath();c.arc(x,y,9-i*2,0,7);c.fillStyle='#f08a2c';c.strokeStyle='#211a1e'
 }
 }
 
+
+const SECRET_BILL={taichi:1.15,sakura:1.3,lucky7:1.4,shogun:1.5};
 function openParlorEvent(onDone){
 const cut=rate=>`−$${Math.round(run.cash*rate).toLocaleString()}`;
 const modPeg=p=>p.type!=='empty'&&p.type!=='basic'&&p.type!=='pin'&&p.type!=='plank';
@@ -19694,6 +19739,7 @@ const at=MARBLES.findIndex(m=>m.id===run.marble.id);
 return at<0?[]:['taichi','sakura','lucky7','shogun'].filter(id=>MARBLES.findIndex(m=>m.id===id)>at);
 };
 const anyOf=list=>list[Math.floor(Math.random()*list.length)];
+const secret=marbleById(anyOf(betterMarbles()));
 const setStar=(p,lv)=>{p.level=lv;p.spinVel=16;if(lv<3){p.branch=null;p.grow=0;}};
 const dropPart=p=>{
 if(p.pinSpot)pinSpotBack(p,true);else Object.assign(p,{type:'empty',level:1,branch:null,grow:0,hits:0,charge:0});
@@ -19890,19 +19936,13 @@ return{title:win?L('猜中了！','当たり！','You got it!'):L('猜錯了','�
 {
 id:'mystery_marble',
 title:L('店主秘藏珠','店主の秘蔵玉','Secret Marble'),
-get:[L('換成比現在更高級的彈珠（隨機）','今より上級の玉に交換（ランダム）','Swap for a random better marble'),L('用整局','この回ずっと','All run')],
-cost:[billL,billUp(1.10)],
+get:secret?[L(`換成${T(secret,'name')}，用整局`,`${T(secret,'name')}に交換（この回ずっと）`,`${T(secret,'name')}, all run`),`${L(...secret.chips[0])} ${secret.chips[0][3]}`]:['',''],
+cost:[billL,secret?billUp(SECRET_BILL[secret.id]):''],
 accept:L('換上','借りる','Borrow'),
-can:()=>betterMarbles().length>0,
+can:()=>!!secret,
 apply:()=>{
-const pool=betterMarbles();
-const pickId=pool[Math.floor(Math.random()*pool.length)];
-const mObj=MARBLES.find(x=>x.id===pickId);
-if(mObj){
-run.marble=souledMarble(run.mode==='campaign'?tunedMarble(mObj):mObj);
-run.eventBillMult=1.10;
-return{label:L('這局改用','この回の玉','Your marble this run'),big:T(mObj,'name')};
-}
+run.marble=souledMarble(run.mode==='campaign'?tunedMarble(secret):secret);
+run.eventBillMult=SECRET_BILL[secret.id];
 }
 },
 {
@@ -20769,7 +20809,7 @@ b:[['押出','押し出し','Push Out'],['推的時候幣值 +$30','押すとき
 const BRANCH_ADD_A=new Set(['gold','senryo','piggy','gong','abacus','fan','lantern','saisen','magnet']);
 const brA=p=>!!(run&&!run.vs&&p.level===3&&p.branch==='a');
 const brB=p=>!!(run&&!run.vs&&p.level===3&&p.branch==='b');
-function openBranchPick(peg){
+function openBranchPick(peg,then){
 const bd=BRANCHES[peg.type];
 if(!bd||!run||run.vs)return;
 const old=document.getElementById('branchModal');
@@ -20799,7 +20839,7 @@ dayTick('branches');
 peg.branch=k;
 peg.spinVel=18;
 sfxChinJara();
-setTimeout(()=>{wrap.remove();addPopup(peg.x,peg.y-26,name,'#a82b24');},380);
+setTimeout(()=>{wrap.remove();addPopup(peg.x,peg.y-26,name,'#a82b24');if(then)then();},380);
 });
 row.appendChild(btn);
 });
@@ -24429,7 +24469,7 @@ get authSession(){return authSession;},
 get save(){return save;},
 
 payBest,spawnLanding,landShown,landNote,
-startStage,stepPhysics,launchFromPlunger,STAGES,stageEntryFee,failRefund,stage0FarmReward,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
+startStage,stepPhysics,launchFromPlunger,STAGES,earnStage,payLater,closeReward,repeatReward,SECRET_BILL,stageEntryFee,failRefund,stage0FarmReward,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
 coachPlaced,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,
 
 addSteamPins,RELICS,RELIC_UP_DESC,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,SECT_HELP,sectIntro,UPGRADES,UPG_DEMO,UPG_SAY,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn},storyFace,EVENT_ART,nudgeCabinet,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,NUDGE_JP,NUDGE_JP_T,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
