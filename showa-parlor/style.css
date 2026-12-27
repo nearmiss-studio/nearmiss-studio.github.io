@@ -6118,3 +6118,183 @@ html[data-skin] .ms-goods > span { background: #dbd2ba; border: 3px solid #29211
 html[data-skin] :is(.ms-flow li, .ms-goals span) { background: #dbd2ba; }
 html[data-skin] .ms-ladder li.cur { background: #f6c453; box-shadow: none; }
 html[data-skin] .ms-rules summary { border-radius: 0; }
+/* ===== 彈珠收藏與上方分頁換版畫 ===== */
+#hubContent > .codex-tabs { background: #29211f; }
+#hubContent > .codex-tabs .sub-pill:not(.active, .locked) { color: #cfc19c; }
+#hubContent > .codex-tabs .sub-pill.active { color: #29211f; background: #ff7d6a; }
+html[data-skin] .mbox-stage { color: #29211f; background: #eae3d0; border-color: #29211f; }
+html[data-skin] .mbox-cushion { background-image: conic-gradient(from 6deg, var(--mb-cut) 0 13deg, transparent 0 36deg, var(--mb-cut) 0 47deg, transparent 0 74deg, var(--mb-cut) 0 90deg, transparent 0 111deg, var(--mb-cut) 0 121deg, transparent 0 148deg, var(--mb-cut) 0 165deg, transparent 0 187deg, var(--mb-cut) 0 199deg, transparent 0 226deg, var(--mb-cut) 0 241deg, transparent 0 263deg, var(--mb-cut) 0 274deg, transparent 0 302deg, var(--mb-cut) 0 318deg, transparent 0); --mb-cut: rgba(41, 33, 31, 0.2); border-right: 3px solid #29211f; }
+html[data-skin] .mbox :is(.mbox-name h3, .mbox-detail dt, .mbox-detail small) { color: #5a4f45; }
+html[data-skin] .mbox :is(.marble-hook b, .mbox-detail dd b) { color: #a5332a; }
+html[data-skin] .mbox-detail dl { border-top: 2px solid #29211f; }
+html[data-skin] .marble-q { color: #29211f; background: #f6c453; }
+html[data-skin] .mbox-acts .marble-pips i { border-color: currentColor; }
+html[data-skin] .mbox-well { background: #29211f; border: 2px solid #29211f; box-shadow: 0 0 0 2px #94866c; }
+html[data-skin] .mbox-cell.sel .mbox-well { box-shadow: 0 0 0 4px #ff7d6a; }
+html[data-skin] .mbox-well em { color: #eae3d0; background: #29211f; border: 0; border-radius: 0; clip-path: var(--print-chip); }
+html[data-skin] .mbox-well em.can { color: #29211f; background: #f6c453; }
+html[data-skin] .mbox-well em.use { color: #29211f; background: #ff7d6a; }
+html[data-skin] .mbox-well em.lv i { background: #f6c453; }
+.mbox-cell > b { text-shadow: none; }
+/* ===== 對戰外觀頁的框架換版畫（珠紋、落款、頭銜、拖尾、門札本身不動）===== */
+html[data-skin] .look { border: 0; }
+html[data-skin] .look-noren { gap: 0; border-top-color: #ff7d6a; box-shadow: 0 -3px 0 #29211f; }
+html[data-skin] .look-noren button { color: #eae3d0; background: #29211f; border: 0; border-radius: 0; clip-path: polygon(3% 0, 97% 0, 98% 48%, 96% 100%, 53% 97%, 50% 78%, 47% 98%, 4% 100%, 2% 52%); }
+html[data-skin] .look-noren button.on { color: #eae3d0; background: #3d55c2; text-decoration: none; }
+html[data-skin="night"] .look-noren button:not(.on) { color: #29211f; background: #cfc19c; }
+html[data-skin] .look-stage { border: 3px solid #29211f; background: linear-gradient(0deg, #ff7d6a 0 24px, #29211f 24px 27px, #eae3d0 27px); }
+html[data-skin] .look-pic { background: #eae3d0; }
+html[data-skin] .look-stage.at-trail, html[data-skin] .of-trail .look-pic { background: #cfc19c; } /* 深一點，白的和墨的拖尾才都看得見 */
+html[data-skin] .look-paper { background: #fffaf0; border: 3px solid #29211f; box-shadow: none; }
+html[data-skin] .look-plate { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .look-lock { border-color: #94866c; }
+html[data-skin="day"] .look-lock { color: #29211f; border-color: #29211f; }
+html[data-skin] .look-cell { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; }
+html[data-skin="night"] .look-cell { border-color: #eae3d0; }
+html[data-skin] .look-cell.sel { box-shadow: 0 0 0 3px #ff7d6a; }
+html[data-skin] .look-none { color: #5a4f45; }
+html[data-skin] .look-cell u { color: #f6c453; background: #29211f; }
+html[data-skin] .look-cell.own u { color: #cfc19c; }
+html[data-skin] .look-cell.on u { color: #29211f; background: #ff7d6a; }
+html[data-skin] .look-mei { border: 2px solid #29211f; border-radius: 0; }
+
+/* ===== 線上對戰的視窗換版畫（盤面和打珠時的橫條不在這裡）：紅方深紅、藍方藍 ===== */
+html[data-skin] .side-cloth { color: #eae3d0; background: #29211f; }
+html[data-skin="night"] .side-cloth:not([data-side="0"], [data-side="1"]) { color: #29211f; background: #cfc19c; }
+html[data-skin] .side-cloth[data-side="0"], html[data-skin] .score-name { color: #eae3d0; background: #a5332a; }
+html[data-skin] .side-cloth[data-side="1"], html[data-skin] .s1 .score-name { color: #eae3d0; background: #3d55c2; }
+html[data-skin] :is(.vs-event-note, .vs-marble-stat, .vs-ladder-line) { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .vs-event-note small { color: #29211f; background: #f6c453; }
+html[data-skin] .vs-marble-stat > small { color: #5a4f45; }
+html[data-skin] :is(.vs-draft-pool, .score-board, .net-door, .net-seek, .shout-pick) { border-color: #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .vs-draft-item { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .vs-draft-item.taken { background: #a3977d; }
+html[data-skin] .vs-draft-item em { color: #eae3d0; background: #a5332a; border: 0; border-radius: 0; clip-path: var(--print-chip); }
+html[data-skin] .vs-draft-item.taken-1 em { background: #3d55c2; }
+html[data-skin] .draft-reroll { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .draft-reroll:disabled { color: #5a4f45; background: #a3977d; }
+html[data-skin] .score-side { color: #29211f; background: #cfc19c; border: 3px solid #29211f; border-radius: 0; }
+html[data-skin] .score-side.win { background: #eae3d0; }
+html[data-skin="night"] .score-side.win { border-color: #f6c453; }
+html[data-skin="day"] .score-row, html[data-skin="day"] .score-row span { color: #29211f; }
+html[data-skin] .final .score-stamp { background: #fffaf0; border: 3px solid #29211f; border-radius: 0; }
+html[data-skin] .rv-row.key { background: #f6c453; } html[data-skin] .rv-tip { border-top: 2px solid #29211f; }
+/* 配對、房間號碼、好友簿、喊話 */
+html[data-skin] .door-digits i { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .net-door.ask .door-digits i.next { background: #f6c453; border-color: #29211f; box-shadow: none; }
+html[data-skin] .show-tray.fit > .fr-book { background: linear-gradient(90deg, #3d55c2 0 25px, #29211f 25px 28px, #eae3d0 28px); border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .fr-line { border-bottom-color: #94866c; }
+html[data-skin] :is(.fr-go, .fr-cross.sure) { color: #29211f; background: #ff7d6a; border: 3px solid #29211f; border-radius: 0; }
+html[data-skin] .fr-recent button { color: #3d55c2; border-color: #3d55c2; border-radius: 0; }
+html[data-skin] .fr-stamp { background: #94866c; }
+html[data-skin] .fr-line.on .fr-stamp, html[data-skin] .fr-stamp.on { background: #3d55c2; } html[data-skin] .fr-line.room .fr-stamp, html[data-skin] .fr-stamp.room { background: #a5332a; }
+html[data-skin] .shout-list button { color: #29211f; background: #eae3d0; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .shout-chip { color: #29211f; background: #f6c453; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] .shout-say, html[data-skin] .shout-say::before { background: #eae3d0; border-color: #29211f; border-radius: 0; box-shadow: none; }
+/* ===== 其他零碎：小提示條、懸賞紙、排行 ===== */
+html[data-skin] .wallet-toast { color: #eae3d0; background: #29211f; border: 3px solid #eae3d0; border-radius: 0; box-shadow: 0 0 0 3px #29211f; }
+html[data-skin] .low-gems-banner { color: #29211f; background: #ff7d6a; border: 3px solid #29211f; border-radius: 0; }
+html[data-skin] .bounty-slip { color: #29211f; background: #eae3d0; border: 3px solid #29211f; box-shadow: 4px 4px 0 #29211f; }
+html[data-skin="night"] .bounty-slip { box-shadow: 4px 4px 0 #3d55c2; }
+html[data-skin] .bounty-slip::before { background: #ff7d6a; border-color: #29211f; }
+html[data-skin] .bounty-slip.ready .bounty-text { color: #29211f; background: #ff7d6a; }
+html[data-skin] .bounty-left { color: #eae3d0; background: #29211f; }
+html[data-skin] .rk-noren span.on { color: #29211f; background: #ff7d6a; }
+html[data-skin] :is(.rk-noren::before, .rk-cab) { box-shadow: none; }
+html[data-skin] .bz-paper { background: #eae3d0; border-color: #29211f; } html[data-skin] .bz-last { background: #dbd2ba; border-color: #29211f; }
+html[data-skin] .bz-no { background: #dbd2ba; } html[data-skin] .p1 .bz-no { background: #f6c453; } html[data-skin] .p3 .bz-no { background: #ff7d6a; }
+html[data-skin] .bz-col.me { background: #a5332a; }
+html[data-skin] .bz-me { color: #eae3d0; background: #3d55c2; border: 3px solid #29211f; border-radius: 0; box-shadow: none; }
+html[data-skin] #vsMarbleOk { color: #eae3d0; border-color: #29211f; } /* 底色＝哪一方在選，要留著 */
+html[data-skin] #vsMarbleOk[data-side="0"] { background: #a5332a !important; } html[data-skin] #vsMarbleOk[data-side="1"] { background: #3d55c2 !important; }
+/* 教學泡泡 */
+html[data-skin] .tour-card { color: #29211f; background: #eae3d0; border-color: #29211f; border-radius: 0; box-shadow: 0 0 0 3px #eae3d0; }
+html[data-skin] .tour-card.below::after { border-bottom-color: #eae3d0; } html[data-skin] .tour-card.above::after { border-top-color: #eae3d0; }
+html[data-skin] .tour-next-btn { color: #29211f; background: #ff7d6a; border-color: #29211f; border-radius: 0; box-shadow: none; } html[data-skin] .tour-next-btn:active { box-shadow: none; }
+
+/* ===== 打珠時盤面以外的東西換版畫（盤面不動） ===== */
+/* 上面一排：圓鈕、關卡牌、數字 */
+html[data-skin] .game-view .brass-key { color: #eae3d0; background: #29211f; border: 3px solid #eae3d0; box-shadow: none; }
+html[data-skin] .game-view .brass-key:active { transform: none; color: #29211f; background: #ff7d6a; box-shadow: none; }
+html[data-skin] .game-view .odo-panel { background: #eae3d0; border: 3px solid #29211f; box-shadow: none; }
+html[data-skin] .game-view :is(.odo-row-top, .odo-tag) { color: #29211f; } html[data-skin] .game-view .odo-tag.bill { color: #a5332a; }
+html[data-skin] .game-view .drum-group { background: #29211f; border: 0; }
+html[data-skin] .game-view .drum-digit { color: #f6c453; background: #29211f; border-left-color: #5a4f45; } html[data-skin] .game-view .drum-group.bill .drum-digit { color: #ff7d6a; }
+html[data-skin] .hud-slip { color: #29211f; background: #ff7d6a; border-color: #29211f; }
+/* 珠管、拍台 */
+html[data-skin] .game-view .marble-rack { background: #29211f; border: 2px solid #94866c; box-shadow: none; }
+html[data-skin] .game-view .nudge-btn { background: #29211f; border: 2px solid #94866c; box-shadow: none; } html[data-skin] .game-view .nudge-btn::before { color: #eae3d0; }
+html[data-skin] .game-view .nudge-btn.live { background: #ff7d6a; } html[data-skin] .game-view .nudge-btn.aim { background: #f6c453; box-shadow: none; } html[data-skin] .game-view .nudge-btn:is(.live, .aim)::before { color: #29211f; }
+html[data-skin] .game-view .nudge-btn:disabled { background: #29211f; border-color: #5a4f45; } html[data-skin] .game-view .nudge-btn:active:not(:disabled), html[data-skin] .game-view .nudge-btn.hit { filter: none; background: #eae3d0; box-shadow: none; }
+html[data-skin] .nudge-lamps b { background: #5a4f45; border-color: #29211f; } html[data-skin] .nudge-lamps b.on { background: #f6c453; box-shadow: none; }
+/* 零件抽屜、拉桿 */
+html[data-skin] .mech-drawer { border-color: #29211f; }
+html[data-skin] .mech-drawer .drawer-grid { background: #29211f; border-color: #29211f; }
+html[data-skin] .mech-drawer .part-key { background: #eae3d0; box-shadow: none; }
+html[data-skin] .mech-drawer .part-key.active { background: #f6c453; box-shadow: 0 0 0 3px #ff7d6a; }
+html[data-skin] .mech-drawer .part-blank, html[data-skin] .mech-drawer .part-key.awaiting { background: #94866c !important; box-shadow: none !important; }
+html[data-skin] .mech-drawer .wrench-btn { color: #29211f; background: #eae3d0; border: 3px solid #29211f; box-shadow: none; } html[data-skin] .mech-drawer .wrench-btn.active { color: #29211f; background: #ff7d6a; }
+html[data-skin] .star-up-btn { color: #29211f; background: #f6c453; border: 3px solid #29211f; box-shadow: none; } html[data-skin] .star-up-btn b { color: #a5332a; }
+html[data-skin] .mech-drawer .plunger-btn { color: #29211f; background: #ff7d6a; border: 3px solid #29211f; box-shadow: none; } html[data-skin] .plunger-btn:active:not(:disabled) { transform: none; box-shadow: none; }
+html[data-skin] .plunger-meter { background: #29211f; border: 3px solid #29211f; } html[data-skin] .plunger-meter::after { background: repeating-linear-gradient(0deg, transparent 0 calc(20% - 2px), #94866c calc(20% - 2px) 20%); }
+html[data-skin] .mech-drawer .plunger-fill { background: #f6c453; } html[data-skin] .plunger-btn.has-last .plunger-meter::before { background: #eae3d0; box-shadow: none; }
+html[data-skin] .auto-fire-btn { color: #eae3d0; background: #29211f; border: 2px solid #eae3d0; box-shadow: none; text-shadow: none; } html[data-skin] .auto-fire-btn.on { color: #29211f; background: #f6c453; }
+html[data-skin] .auto-fire-btn::before { background: #94866c; box-shadow: none; } html[data-skin] .auto-fire-btn.on::before { background: #a5332a; box-shadow: none; }
+/* 選零件、小物的卡 */
+html[data-skin] .draft-card { color: #29211f; background: #eae3d0; border: 3px solid #29211f; box-shadow: none; } html[data-skin] .draft-card:active { transform: none; background: #cfc19c; }
+html[data-skin="night"] .draft-card { border-color: #eae3d0; }
+html[data-skin] .draft-card.gold { background: #f6c453; } html[data-skin] .draft-card > canvas { }
+html[data-skin] .draft-gold { color: #29211f; background: #ff7d6a; border: 0; border-radius: 4px; }
+html[data-skin] .draft-card .fam-row { color: #5a4f45; } html[data-skin] .draft-card .fam-row.done b { color: #29211f; background: #f6c453; }
+html[data-skin] .draft-txt > span:not(.fam-row) { color: #5a4f45; }
+html[data-skin] .draft-close { border-color: #29211f; box-shadow: none; } html[data-skin] .draft-close b { background: #f6c453; border-color: #29211f; }
+/* 教學、機關說明 */
+html[data-skin] :is(.coach-banner, .board-rule-banner) { color: #29211f; background: #eae3d0; border: 3px solid #29211f; box-shadow: none; }
+html[data-skin] :is(.coach-tag, .board-rule-badge) { color: #29211f; background: #f6c453; } html[data-skin] .coach-banner.done .coach-tag { color: #eae3d0; background: #3d55c2; }
+html[data-skin] :is(.coach-banner p, .board-rule-banner p, .coach-mini-btn) { color: #29211f; }
+/* 線上對戰 */
+html[data-skin] .vs-bar::before { background: #ff7d6a; border: 2px solid #29211f; }
+html[data-skin] .vs-side.vs-red { background: #a5332a; } html[data-skin] .vs-side.vs-blue { background: #3d55c2; } html[data-skin] .vs-side.placing { box-shadow: inset 0 -6px 0 #f6c453; }
+html[data-skin] .vs-tug { background: linear-gradient(90deg, #a5332a 0 var(--share), #3d55c2 var(--share)); box-shadow: 0 0 0 3px #29211f; } html[data-skin] .vs-tug-knot { background: #f6c453; border-color: #29211f; }
+html[data-skin] .vs-ready-btn { color: #29211f; background: #ff7d6a; border: 3px solid #29211f; box-shadow: none; text-shadow: none; }
+html[data-skin] .vs-knob { background: #a5332a; border-color: #29211f; box-shadow: none; } html[data-skin] .vs-blue .vs-knob { background: #3d55c2; box-shadow: none; }
+html[data-skin] .vs-plunger-meter { background: #29211f; border-color: #29211f; box-shadow: 0 0 0 2px #94866c; }
+/* 圓角：開發者不要方框（2026-12-27） */
+html[data-skin] :is(.game-view .odo-panel, .mech-drawer, .mech-drawer .plunger-btn, .draft-card, .draft-close, .draft-reroll, .coach-banner, .board-rule-banner, .tour-card, .vs-draft-pool, .shout-pick) { border-radius: 10px; }
+html[data-skin] :is(.mech-drawer .drawer-grid, .mech-drawer .wrench-btn, .star-up-btn, .vs-ready-btn, .vs-draft-item, .shout-list button, .shout-say, .tour-next-btn, .auto-fire-btn) { border-radius: 8px; }
+html[data-skin] :is(.game-view .drum-group, .plunger-meter, .mech-drawer .part-key, .mech-drawer .part-blank, .game-view .nudge-btn, .coach-tag, .board-rule-badge, .vs-draft-item em) { border-radius: 5px; }
+html[data-skin] .vs-draft-item em { clip-path: none; }
+html[data-skin] .draft-card > canvas { border-radius: 7px 7px 0 0; }
+html[data-skin] .vs-tug { border-radius: 9px; }
+html[data-skin] .side-cloth { border-radius: 6px; }
+html[data-skin] .shout-say:not(#x) { border-radius: 8px; }
+
+/* ===== 全遊戲的框改圓角（2026-12-27，開發者：不要用方框）：大塊 10px、按鈕 8px、小牌 5px；滿版貼邊的大圖不加 ===== */
+:root { --print-chip: none; }
+html[data-skin]:not(#_) :is(.signboard, .home-shelf, .home-kit) { border-image: none !important; border-radius: 10px !important; box-shadow: 0 0 0 2px var(--sk-k) !important; }
+html[data-skin="night"]:not(#_) .signboard { box-shadow: 0 0 0 2px var(--sk-u) !important; }
+html[data-skin]:not(#_) :is(.home-ticket, .show-btn, .ach-fuda, .parlor-vista-nav, .parlor-vista-bottom strong, .look-noren button, .week-dots i) { clip-path: none; }
+html[data-skin]:not(#_) :is(.home-ticket, #editNameBtn.mei-mini) { border-radius: 10px !important; }
+html[data-skin]:not(#_) :is(.parlor-vista-nav, .b-tab) { border-radius: 8px !important; }
+html[data-skin]:not(#_) :is(.sign-vinyl-tag, .shelf-item em, .ticket-no, .noren-rod, .parlor-vista-bottom strong) { border-radius: 5px !important; }
+html[data-skin]:not(#_) .parlor-vista-bottom strong { margin-left: 0; }
+html[data-skin]:not(#_) .parlor-mode-card { border-radius: 0 0 10px 10px; }
+html[data-skin]:not(#_) :is(.show-paper, .kx-sign, .kx-hero, .kx-plan, .pass-card, .xch-board, .soul-stage, .soul-box, .bounty-slip, .week-strip, .tv-card, .look-plate, .look-cell, .vs-event-note, .vs-marble-stat, .vs-ladder-line, .score-board, .score-side, .net-door, .net-seek, .show-tray.fit > .fr-book, .bz-me, .charm-ladder .spend-cell, .kami-card, .wood-tag, .draft-sign, .region-arrival-stamp:not(.bill)) { border-radius: 10px; }
+html[data-skin]:not(#_) :is(.show-btn, .kx-purse, .kx-swap, .kx-acc, .kx-price.big, .kx-plan .kx-price, .kx-hero-items > span, .xch-pay > button, .xch-quick button, .xch-pay label, .xch-go, .soul-cell, .soul-strip, .look-noren button, .look-mei, .door-digits i, .fr-go, .fr-cross.sure, .fr-recent button, .shout-chip, .final .score-stamp, .wallet-toast, .low-gems-banner, .ach-fuda, .ms-goods > span, .ms-flow li, .ms-goals span, .ms-rules summary, .mbox-well, .codex-tabs .sub-pill, .region-nav-title, .marble-hook) { border-radius: 8px; }
+html[data-skin]:not(#_) :is(.kx-price, .kx-pile em.hot, .kx-hero-head strong, .kx-hero-head small, .kx-left, .pass-next i, .gwall-tag, .gwall-cell > .gwall-dots, .soul-strip em, .tv-card b, .seal-all, .week-strip.ready em, .ks-plank, .ks-plank em, .draft-tag, .draft-left, .ms-badge, .mbox-well em, .side-cloth, .bounty-left, .bz-paper, .bz-last, .rk-noren span, .xch-slide) { border-radius: 5px; }
+html[data-skin]:not(#_) .week-dots i { border-radius: 50%; }
+html[data-skin]:not(#_) .week-strip { overflow: hidden; }
+html[data-skin]:not(#_) .kx-lip { border-radius: 0 0 8px 8px; }
+html[data-skin]:not(#_) .kx-plan > strong { border-radius: 7px 7px 0 0; }
+html[data-skin]:not(#_) :is(.bounty-art, .demo-paper .demo-cv, .score-name, .kami-card .story-thumb) { border-radius: 7px 7px 0 0; }
+html[data-skin] .xch-slide::-webkit-slider-runnable-track { border-radius: 6px; } html[data-skin] .xch-slide::-webkit-slider-thumb { border-radius: 6px; }
+html[data-skin] .xch-slide::-moz-range-track { border-radius: 6px; } html[data-skin] .xch-slide::-moz-range-thumb { border-radius: 6px; }
+html[data-skin]:not(#_) :is(.home-friends, .stage-tix, .japan-map-card, .mode-plaque, .look-stage, .juke-shelf, .radio-slips, .end-slip, .name-plate, .plate-board) { border-radius: 10px; }
+html[data-skin]:not(#_) :is(.japan-map-inner, .guide-nav button, .codex-head > :first-child, .pass-head > :first-child, .pass-cell, .juke-purse, .end-purse, .sleeve, .relic-chip.sect, .radio-dial, .bz-wood, .dm-plate) { border-radius: 8px; }
+html[data-skin]:not(#_) :is(.home-friends b, .stage-no, .mode-plaque em, .kami-done, .dm-tag, .arrival-badge, #settingsTitle, .kit-row em, .sleeve-face) { border-radius: 5px; }
+html[data-skin]:not(#_) .stage-tix .stage-go { border-radius: 0 8px 8px 0; }
+html[data-skin]:not(#_) .vs-event-note small { border-radius: 7px 0 0 7px; }
+html[data-skin]:not(#_) .vs-side { clip-path: none; border-radius: 0 0 10px 10px; }
+html[data-skin]:not(#_) .radio-slips { overflow: hidden; }
+html[data-skin="night"] .feat-modal .show-btn.wide { color: #eae3d0; }
+html[data-skin]:not(#_) :is(.plate-hang, .plate-hang > :is(canvas, button, div)) { border-radius: 10px; }
