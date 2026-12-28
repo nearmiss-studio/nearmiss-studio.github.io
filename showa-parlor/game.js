@@ -8113,6 +8113,14 @@ renderHub();
 qmBar.appendChild(chip);
 });
 hubContent.appendChild(qmBar);
+{
+const on=qmBar.querySelector('.active');
+if(on)qmBar.scrollLeft=on.offsetLeft-qmBar.offsetLeft-(qmBar.clientWidth-on.offsetWidth) / 2;
+qmBar.addEventListener('wheel',e=>{
+if(!e.deltaY||qmBar.scrollWidth<=qmBar.clientWidth)return;
+e.preventDefault();qmBar.scrollLeft+=e.deltaY;
+},{passive:false});
+}
 
 const gmInfo=REGION_GIMMICKS[activeChapter]||REGION_GIMMICKS[0];
 const regionStages=STAGES.filter(st=>st.ch===activeChapter);
