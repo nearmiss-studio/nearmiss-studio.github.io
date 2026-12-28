@@ -530,6 +530,16 @@ return`${weight} ${px}px "Shippori Mincho B1", "Noto Serif TC", serif`;
 }
 
 const CAMPAIGN_CHAPTERS=10;
+
+const REGION_TONE=[['#3d55c2','#ff7d6a'],['#1c6375','#ff9a5c'],['#3c6b35','#f6c25e'],['#8a3a5c','#f58fa0'],['#a13d1f','#f6a04d'],
+['#2f4a78','#a9b8ea'],['#4b3a6b','#f2803c'],['#a5332a','#f6c453'],['#14524e','#6fc3a0'],['#6b4a14','#dd9a3c']];
+
+function setRegionTone(el,ch){
+const c=REGION_TONE[ch];
+if(!el)return;
+el.classList.toggle('rg',!!c);
+if(c){el.style.setProperty('--rg-m',c[0]);el.style.setProperty('--rg-a',c[1]);}
+}
 const CHAPTER_I18N=[
 {zh:'壹·九州',ja:'一·九州',en:'1.Kyushu'},
 {zh:'貳·四國',ja:'二·四国',en:'2.Shikoku'},
@@ -803,6 +813,7 @@ intro:{zh:'「我等的人不是你。不過既然來了，就跟我打一場吧
 after:[
 {by:'bs',scene:39,zh:'「我輸了……你打彈珠的樣子，真的很像你爺爺。」',ja:'「……打ち方が、祖父さんにそっくりだ。」',en:'"...You play just like your grandfather."'},
 {by:'bs',scene:28,zh:'「我會買下那些借據，只是想逼他出來，再跟我比一場。」',ja:'「借金を買ったのは、もう一度彼に来てほしかったからだ。」',en:'"I bought those debts to make him come back. That\'s all."'},
+{by:'bs',scene:28,zh:'「規矩是我訂的。我以為這樣，他就會來打。」',ja:'「請求額まで打てば帳消し。あの決まりは、彼に来てほしくて作った。」',en:'"Earn the bill, clear the debt. I made that rule to bring him to the board."'},
 {by:'bs',scene:25,zh:'「結果我沒有等到他，只等到他過世的消息。」',ja:'「だが届いたのは、彼が亡くなったという知らせだった。」',en:'"What came instead was the news that he had died."'},
 {by:'note',scene:22,zh:'那年有一根|釘子歪了，|我才會贏。|下次應該|換他贏。',ja:'あの時、|釘が一本|曲がってた。|運がよかった|だけだ。',en:'One pin was bent that day. I just got lucky. Next time he wins.'},
 {by:'bs',scene:26,zh:'「原來是釘子歪了……那一場我想了四十年，一直想不通。」',ja:'「釘が曲がっていたのか……なぜ負けたのか、四十年考え続けていた。」',en:'"So the nail was crooked... Forty years I wondered why I lost."'}
@@ -844,11 +855,15 @@ return lines;
 
 
 
+
 const STORY_PROLOGUE=[
-{scene:1,bg:7,zh:'三個月前爺爺過世了，留給你淺草的彈珠店，還有一大筆債。',ja:'祖父が遺したのは、浅草の遊技場と、大きな借金だった。',en:'Grandpa left you his Asakusa parlor, and a huge debt.'},
-{scene:2,bg:7,zh:'債主是帝都造幣社。半年內沒有還清，店就會變成他們的。',ja:'貸し主は帝都造幣社。半年で返せなければ、店は彼らのものになる。',en:'The lender is the Imperial Mint. Six months, or they take the shop.'},
-{scene:6,bg:7,zh:'全國只剩十家老店，都欠他們錢。你決定一家一家還清，先去博多。',ja:'残った老舗は全国で十軒。どこも同じ借金がある。一軒ずつ返していこう。最初は博多。',en:'Only ten old shops are left, and all of them owe the Mint. You set out to pay off each one. First stop: Hakata.'},
-{scene:23,bg:0,face:'sp0',whoZh:'博多屋台老闆',whoJa:'博多屋台の親方',whoEn:'Hakata Stall Owner',zh:'「你是老師傅的孫子吧？只要在我這台上賺夠錢，我們店的債就能還清。」',ja:'「あの人の孫か。この台で請求分を稼いでくれりゃ、うちの借金は消えるんだ。」',en:'"You\'re his grandkid? Earn enough on my board and our debt is paid."'}
+{scene:17,bg:7,zh:'爺爺在淺草開了一間彈珠店。',ja:'祖父は浅草で遊技場を開いていた。',en:'Grandpa ran a pinball parlor in Asakusa.'},
+{scene:17,bg:7,zh:'你小時候，天天都待在這裡。',ja:'子どものころは、毎日ここで過ごした。',en:'As a child, you spent every day here.'},
+{scene:1,bg:7,zh:'三個月前爺爺過世，留下這間店，還有一大筆債。',ja:'三か月前に祖父が亡くなった。遊技場と、大きな借金が残った。',en:'Three months ago he passed away, leaving you the parlor and a huge debt.'},
+{scene:2,bg:7,zh:'造幣社鎖了店門。半年內沒還清，店就是他們的。',ja:'造幣社が店に鍵をかけた。半年で返せなければ、店は彼らのものだ。',en:'The Mint locked its doors. Pay within six months, or they keep it.'},
+{scene:6,bg:7,zh:'要把十家老店的債都還清，才拿得回店。',ja:'老舗十軒の借金をすべて返せば、店は戻ってくる。',en:'Clear the debts of all ten old shops, and you get it back.'},
+{scene:6,bg:7,zh:'從最遠的博多，一路還回淺草。',ja:'一番遠い博多から、浅草まで返していこう。',en:'Start in Hakata, the farthest, and work your way home.'},
+{scene:23,bg:0,face:'sp0',whoZh:'博多屋台老闆',whoJa:'博多屋台の親方',whoEn:'Hakata Stall Owner',zh:'「你是老師傅的孫子吧？\n造幣社說，誰能在這台上\n打到帳單的數字，債就一筆勾銷。」',ja:'「あの人の孫か。造幣社が言うには、この台で請求額まで稼げば、借金は帳消しだ。」',en:'"You\'re his grandkid? The Mint says anyone who earns the bill on this board wipes out our debt."'}
 ];
 const STORY_EPILOGUE=[
 {bg:9,zh:'十家店的債全部都還清了，再也沒有人要關門。',ja:'十軒の借金は、すべて返し終えた。',en:'All ten debts are paid.'},
@@ -7754,6 +7769,9 @@ hubContent.innerHTML='';
 hubContent.classList.toggle('stages-layout',activeTab==='stages');
 hubContent.classList.toggle('parlor-layout',activeTab==='stages'&&hubStageView==='parlor');
 hubContent.classList.toggle('map-layout',activeTab==='stages'&&hubStageView==='map');
+setRegionTone(hubContent,activeTab==='stages'&&hubStageView==='region'?activeChapter:-1);
+hubContent.classList.toggle('gold',(activeTab==='shop'&&(shopView==='store'||shopView==='marbles'))||(activeTab==='codex'&&codexView!=='quests'));
+hubContent.classList.toggle('till',activeTab==='shop'&&shopView==='store');
 hubContent.classList.toggle('mode-layout',(activeTab==='stages'&&(hubStageView==='challenge'||hubStageView==='versus'))||viewTab==='shop');
 
 if(activeTab==='stages'){
@@ -8136,7 +8154,7 @@ const canAfford=save.gems>=fee;
 
 const repeatEst=repeatReward(st);
 const card=document.createElement('div');
-card.className=`stage-tix${st.boss?' boss':''}${!stUnlocked?' locked':cleared?' cleared':' next'}`;
+card.className=`stage-tix${st.boss?' boss chief':''}${!stUnlocked?' locked':cleared?' cleared':' next'}`;
 const artDrop=getStageArtifact(st.id);
 const hasArt=!!artDrop&&(save.artifacts||[]).includes(artDrop.piece.id);
 const bi=st.boss?BOSS_INFO[st.boss]:null;
@@ -8555,7 +8573,7 @@ if(e.kind==='prologue')return{
 scene:1,bg:7,num:L('序','序','0'),title:L('序章・爺爺的店','序章・祖父の請求書','Prologue'),
 sub:L('十家老店，都欠了錢','十軒の老舗、十枚の請求書','Ten old shops, ten bills'),
 open:true,parts:[{on:true,t:L('旁白','語り','Narration')}],
-play:()=>({badge:L('序章','序章','PROLOGUE'),title:L('爺爺的店','祖父の請求書',"Grandpa's Bill"),lines:storyLines(STORY_PROLOGUE)})
+film:true,play:()=>({badge:L('序章','序章','PROLOGUE'),title:L('爺爺的店','祖父の請求書',"Grandpa's Bill"),lines:storyLines(STORY_PROLOGUE)})
 };
 if(e.kind==='chairs'){
 const on=chairsOpen(),done=!storyFresh('chairs');
@@ -8624,7 +8642,7 @@ if(!x.open){sfxLockClink();if(x.meet)walletToast(featureOn('twists')?L('過波�
 sfxWoodThud();
 if(x.go){x.go();return;}
 const o=x.play();
-playStory({bg:x.bg,badge:o.badge,title:o.title,lines:o.lines});
+(x.film?playFilm:playStory)({bg:x.bg,badge:o.badge,title:o.title,lines:o.lines});
 });
 reel.appendChild(card);
 });
@@ -12398,7 +12416,7 @@ const cv=n&&window.drawStoryScene?document.createElement('canvas'):null;
 
 const W=win.offsetWidth||Math.min(560,window.innerWidth),H=storyScene.offsetHeight||window.innerHeight;
 const full={top:(88+(H-88-180-W) / 2)*720 / W,h:H*720 / W};
-const ok=!!cv&&window.drawStoryScene(cv,n,save.settings.lang,note,full);
+const ok=!!cv&&window.drawStoryScene(cv,n,save.settings.lang,note,full,storyTint);
 storyStage.classList.toggle('hidden',!ok);
 storyScene.classList.toggle('has-stage',ok);
 if(!ok){win.innerHTML='';return;}
@@ -12416,6 +12434,7 @@ let storyHint='';
 let storyFull='';
 let storyTyping=null;
 let storyDone=null;
+let storyTint='';
 function playStory(opts,onDone){
 if(!storyScene||!opts.lines||!opts.lines.length){if(onDone)onDone();return;}
 storyOpen=true;
@@ -12429,6 +12448,7 @@ storyCurScene=-1;
 if(storyStage)storyStage.querySelector('.story-stage-win').innerHTML='';
 storyHint=opts.endHint||'';
 storyDone=onDone||null;
+storyTint=opts.tint||'';
 storyBadge.textContent=opts.badge||'';
 storyBadge.classList.toggle('hidden',!opts.badge);
 storyTitle.textContent=opts.title||'';
@@ -12485,6 +12505,7 @@ storyNext.textContent=last&&storyHint?`${storyHint} ▶`:'▼';
 }
 function storyAdvance(){
 if(!storyOpen)return;
+if(film){filmTap();return;}
 if(storyTyping){storyFinishTyping();return;}
 if(storyIdx<storyQueue.length-1){storyIdx+=1;storyShowLine();}
 else closeStory(true);
@@ -12492,6 +12513,7 @@ else closeStory(true);
 function closeStory(runCb=true){
 if(!storyOpen)return;
 storyOpen=false;
+filmStop();
 if(storyTyping){clearInterval(storyTyping);storyTyping=null;}
 storyScene.classList.add('hidden');
 const cb=storyDone;
@@ -12504,6 +12526,121 @@ e.preventDefault();
 storyAdvance();
 });
 if(storySkipBtn)storySkipBtn.addEventListener('click',e=>{e.stopPropagation();closeStory(true);});
+
+
+let film=null,filmLoad=null;
+const filmFetch=()=>filmLoad||(filmLoad=new Promise((ok,no)=>{
+if(window.SHOWA_FILM){ok(window.SHOWA_FILM);return;}
+const s=document.createElement('script');
+s.src='./film.js?v=1';
+s.onload=()=>(window.SHOWA_FILM?ok(window.SHOWA_FILM):no());
+s.onerror=no;
+document.head.appendChild(s);
+setTimeout(no,6000);
+}).catch(()=>{filmLoad=null;return null;}));
+
+let filmAt=[0,0];
+const filmWarmOne=F=>{
+if(filmAt[0]>=F.SHOTS.length)return false;
+filmAt=F.warm(filmAt[0],filmAt[1])?[filmAt[0],filmAt[1]+1]:[filmAt[0]+1,0];
+return true;
+};
+
+const filmReady=()=>Promise.all([filmFetch(),Promise.race([document.fonts?document.fonts.load('900 30px "Shippori Mincho B1"','昭和遊技場大當請求書帝造幣社博多麵酒×2$0123456789').catch(()=>0):0,new Promise(r=>setTimeout(r,2500))])]).then(([F])=>F);
+const filmPrep=()=>filmReady().then(F=>{
+const go=()=>{if(F&&!film&&filmWarmOne(F))setTimeout(go,40);};
+go();
+});
+const filmHit=(name,vol,rate)=>{
+if(!save.settings.sfx||sfxScale()<=0)return;
+const own={bell:BELL_HAND,taiko:DRUM_TAIKO}[name];
+try{playHit(getAudio(),own?name:`film:${name}`,own||window.SHOWA_FILM.HIT[name],vol*sfxScale(),0,rate||1);}catch(_){}
+};
+function filmSize(){
+const cv=film&&film.cv;
+if(!cv)return;
+const k=Math.min(2,window.devicePixelRatio||1,900 / Math.max(1,cv.clientWidth));
+cv.width=Math.max(1,Math.round(cv.clientWidth*k));cv.height=Math.max(1,Math.round(cv.clientHeight*k));
+}
+function filmStop(){
+if(!film)return;
+cancelAnimationFrame(film.raf);
+window.removeEventListener('resize',filmSize);
+film.cv.remove();
+film=null;
+storyScene.classList.remove('film','talk','mute');
+if(window.SHOWA_FILM)window.SHOWA_FILM.free();
+filmAt=[0,0];
+}
+
+function filmTap(){
+const F=film.F;
+if(!F)return;
+const i=F.which(film.t),last=i===F.SHOTS.length-1;
+if(!last){film.t=F.SHOTS[i+1].from;return;}
+if(film.typed)closeStory(true);else film.t=Math.max(film.t,F.SHOTS[i].from+F.SHOTS[i].delay+storyFull.length / 26);
+}
+function filmWords(i,u){
+const F=film.F,s=F.SHOTS[i],line=u<(s.delay||0)?null:storyQueue[s.line];
+if(line!==film.line){
+film.line=line;
+storyScene.classList.toggle('talk',!!(line&&line.who));
+storyScene.classList.toggle('mute',!line);
+storyName.textContent=line?line.who||'':'';
+storyName.classList.toggle('hidden',!(line&&line.who));
+storyFull=line?line.text:'';
+storyNext.textContent='';
+storyText.style.minHeight='';
+storyText.textContent=storyFull;
+if(line&&line.who)storyText.style.minHeight=`${storyText.offsetHeight}px`;
+}
+if(!line||!line.who)return;
+const n=Math.ceil((u-s.delay)*26),text=storyFull.slice(0,n);
+if(storyText.textContent!==text)storyText.textContent=text;
+film.typed=n>=storyFull.length;
+if(film.typed&&!storyNext.textContent)storyNext.textContent=storyHint?`${storyHint} ▶`:'▼';
+}
+function filmStep(now){
+if(!film)return;
+film.raf=requestAnimationFrame(filmStep);
+const F=film.F,was=film.t;
+film.t+=Math.min(0.1,Math.max(0,(now-film.last) / 1000));
+film.last=now;
+const i=F.which(film.t),u=film.t-F.SHOTS[i].from;
+F.SHOTS[i].hit.forEach(([a,name,vol,rate])=>{const w=F.SHOTS[i].from+a;if(w>was&&w<=film.t)filmHit(name,vol,rate);});
+const{cv}=film,x=cv.getContext('2d'),z=Math.max(cv.width / F.W,cv.height / F.H);
+x.setTransform(z,0,0,z,(cv.width-F.W*z) / 2,(cv.height-F.H*z) / 2);
+F.draw(x,film.t);
+filmWords(i,u);
+
+filmWarmOne(F);
+}
+function playFilm(opts,onDone){
+if(globalThis.__SHOWA_HEADLESS||!storyScene||lessMotion()){playStory(opts,onDone);return;}
+storyOpen=true;
+storyQueue=opts.lines;
+storyHint=opts.endHint||'';
+storyDone=onDone||null;
+storyFull='';
+storyText.textContent='';storyName.textContent='';storyNext.textContent='';
+storySkipBtn.textContent=L('略過','スキップ','Skip');
+const cv=document.createElement('canvas');
+cv.className='story-film';
+storyScene.prepend(cv);
+storyScene.classList.remove('hidden','story-in','has-stage');
+storyScene.classList.add('film','mute');
+const me=film={cv,F:null,t:0,last:0,raf:0,line:undefined,typed:false};
+filmReady().then(async F=>{
+if(film!==me)return;
+if(!F){filmStop();playStory(opts,onDone);return;}
+while(filmAt[0]<2&&filmWarmOne(F)){await new Promise(r=>setTimeout(r));if(film!==me)return;}
+me.F=F;
+filmSize();
+window.addEventListener('resize',filmSize);
+me.last=performance.now();
+me.raf=requestAnimationFrame(filmStep);
+});
+}
 
 function playChapterStory(ch,onDone){
 const story=CHAPTER_STORY[ch];
@@ -12537,6 +12674,7 @@ const total=run.week?WEEK_WAVES:run.mode==='daily'?4:run.stage.bills.length;
 if(arrivalRegionBadge)arrivalRegionBadge.textContent=L(`第 ${run.wave+1} / ${total} 波`,`第 ${run.wave+1} / ${total} 波`,`WAVE ${run.wave+1} / ${total}`);
 if(arrivalRegionTitle)arrivalRegionTitle.textContent=L(`帳單 $${currentWaveBill().toLocaleString()}`,`請求 $${currentWaveBill().toLocaleString()}`,`BILL $${currentWaveBill().toLocaleString()}`);
 if(arrivalRegionSub)arrivalRegionSub.textContent=L(`珠 ${run.dropsLeft} 顆・達標後照樣賺`,`玉 ${run.dropsLeft} 個・達成後も稼げる`,`${run.dropsLeft} balls · keep earning past it`);
+setRegionTone(regionArrivalStamp,run.mode==='campaign'?run.stage.ch:-1);
 regionArrivalStamp.classList.add('bill');
 regionArrivalStamp.classList.remove('hidden');
 regionArrivalStamp.style.animation='none';
@@ -12559,6 +12697,7 @@ regionArrivalStamp.classList.add('hidden');
 bossIntroOpen=true;
 playStory({
 bg:ch,
+tint:['#c8402a','#7a221c'],
 badge:L('首領關','大将戦','BOSS'),
 title:stageTitle(stage),
 lines:chapterIntroLines(ch),
@@ -12566,6 +12705,7 @@ endHint:L('點一下開打','タップで開始','Tap to begin')
 },()=>closeBossIntro());
 return;
 }
+setRegionTone(regionArrivalStamp,ch);
 regionArrivalStamp.classList.remove('bill');
 if(arrivalRegionBadge)arrivalRegionBadge.textContent=L('地區進軍','地域進軍','NEW REGION');
 if(arrivalRegionTitle&&ci)arrivalRegionTitle.textContent=L(ci.zh,ci.ja,ci.en);
@@ -12636,6 +12776,7 @@ unlockTargetChapter=chapterIdx;
 const station=k=>{const c=CHAPTER_I18N[k]||CHAPTER_I18N[0];return L(c.zh,c.ja,c.en).split(/[·.]/).pop();};
 const vi=CHAPTER_VISTA_INFO[chapterIdx]||CHAPTER_VISTA_INFO[0];
 const gm=REGION_GIMMICKS[chapterIdx]||REGION_GIMMICKS[0];
+setRegionTone(unlockModal,chapterIdx);
 unlockSeal.textContent=L('開通','開通','OPEN');
 unlockFrom.textContent=station(Math.max(0,chapterIdx-1));
 unlockTitle.textContent=station(chapterIdx);
@@ -13665,6 +13806,7 @@ const modeTag=run.mode==='endless'?L('無盡','無尽','Endless'):run.mode==='da
 if(run.train)putText(stageShortTitle,L('末班車','終電','Last Train'));
 else putText(stageShortTitle,(modeTag?`${modeTag} · ${stName}`:stName)+(run.billTier?` · ${L(...BILL_TIERS[run.billTier].name)}`:run.dark?` · ${L('關燈','消灯','Dark')}`:''));
 gameView.classList.toggle('train-mode',!!run.train);
+gameView.classList.toggle('boss-fight',run.mode==='campaign'&&(!!run.stage.boss||run.stage.id===29));
 putText(waveVal,run.train?'':`${run.wave+1}/${totalWaves}`);
 waveVal.title=L(`第 ${run.wave+1} 波`,`第 ${run.wave+1} 波`,`Wave ${run.wave+1}`);
 
@@ -15049,7 +15191,9 @@ endDesc.textContent=note;
 const art=document.getElementById('endScene'),ch=run.stage.ch||0,own=ch<CAMPAIGN_CHAPTERS;
 art.style.backgroundImage=`url('./vista_${own?`ch${ch}`:'challenge'}.webp')`;
 art.width=art.height=720;
-if(own&&window.drawStoryScene)window.drawStoryScene(art,10+ch,save.settings.lang);
+const tint=own&&tone==='win'&&run.mode==='campaign';
+setRegionTone(endModal,tint?ch:-1);
+if(own&&window.drawStoryScene)window.drawStoryScene(art,10+ch,save.settings.lang,undefined,undefined,tint?REGION_TONE[ch][0]:'');
 }
 const capEl=document.getElementById('endCap');
 capEl.textContent=cap;
@@ -24729,12 +24873,13 @@ setTimeout(()=>alert(L('偵測到本機存檔異常或遭竄改，金錠已自�
 }
 
 
+if(!save.tutorialDone&&storyFresh('prologue')&&!globalThis.__SHOWA_HEADLESS&&!lessMotion())filmPrep();
 openTitle(()=>{
 if(save.tutorialDone||hubStale)renderHub();
 if(!save.tutorialDone){
 const beginFirstStage=()=>norenWipe(()=>startStage(0,'campaign',true),true);
 if(!(save.storySeen&&save.storySeen.prologue)){
-playStory({
+playFilm({
 bg:7,
 badge:L('序章','序章','PROLOGUE'),
 title:L('爺爺的店','祖父の請求書',"Grandpa's Bill"),
