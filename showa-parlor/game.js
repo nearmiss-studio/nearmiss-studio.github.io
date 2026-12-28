@@ -1258,7 +1258,11 @@ st.n+=1;
 save.gems+=g.prize;
 persist();
 }
+
+const EVENT_MOOD={pawn_relic:'dark',broker:'dark',coin_guess:'risk',dice_gamble:'risk',smith_gamble:'risk',rival:'risk'};
+const eventMood=id=>{eventModal.dataset.mood=EVENT_MOOD[id]||'';};
 function openGuest(id,r){
+eventMood('');
 const st=guestSt(),prize=guestPrize();
 st.miss=0;st.prev=id;
 persist();
@@ -4367,16 +4371,16 @@ function drawLoginCard(c,t,idx){
 const W0=38,gap=4,x0=(300-(W0*7+gap*6)) / 2;
 for(let i=0;i<7;i++){
 const x=x0+i*(W0+gap),y=28,big=i===6,today=i===idx;
-c.fillStyle=big?'#f3d98a':'#f7ebd2';c.strokeStyle=today?'#a82b24':'#5c3419';c.lineWidth=today?3+Math.sin(t*5):1.5;
+c.fillStyle=big?'#f6c453':'#eae3d0';c.strokeStyle=today?'#a5332a':'#29211f';c.lineWidth=today?3.5+Math.sin(t*5)*0.8:2.5;
 c.beginPath();c.roundRect(x,y,W0,104,5);c.fill();c.stroke();
-c.fillStyle='#5c3419';c.font='800 15px "Shippori Mincho B1", serif';c.textAlign='center';c.textBaseline='middle';
+c.fillStyle='#29211f';c.font='800 15px "Shippori Mincho B1", serif';c.textAlign='center';c.textBaseline='middle';
 c.fillText(String(i+1),x+W0 / 2,y+16);
 c.font='800 13px "Shippori Mincho B1", "Noto Serif TC", serif';c.fillText(String(LOGIN_GIFTS[i]),x+W0 / 2,y+88);
 if(i<idx||(today&&t>0.5)){
 const k=today?Math.min(1,(t-0.5)*5):1;
 c.save();c.globalAlpha=0.85*k;c.translate(x+W0 / 2,y+50);c.rotate(-0.2);c.scale(1.6-0.6*k,1.6-0.6*k);
-c.strokeStyle='#a82b24';c.lineWidth=3;c.beginPath();c.arc(0,0,14,0,7);c.stroke();
-c.fillStyle='#a82b24';c.font='900 15px "Shippori Mincho B1", serif';c.fillText(L('勤','勤','✓'),0,1);c.restore();
+c.strokeStyle='#a5332a';c.lineWidth=3;c.beginPath();c.arc(0,0,14,0,7);c.stroke();
+c.fillStyle='#a5332a';c.font='900 15px "Shippori Mincho B1", serif';c.fillText(L('勤','勤','✓'),0,1);c.restore();
 }
 }
 }
@@ -7880,7 +7884,6 @@ hero.innerHTML=`
               <strong>${L('關卡列表','盤一覧','All stages')}</strong>
             </button>
           </div>
-          ${homeKitHtml()}
           ${snap?`<button id="parlorResumeBtn" class="home-bounty resume" type="button"><b>${L('打到一半','途中','Paused')}</b><span>${escHtml(snapName)}<small>${L(`第 ${snapRun.wave+1} 波`,`${snapRun.wave+1}波目`,`Wave ${snapRun.wave+1}`)} $${comma(Math.floor(snapRun.cash))}</small></span><em>${L('接著打','続きから','Resume')}</em></button>`:''}
           <div class="home-ticket-wrap">
             <button id="parlorPlayBtn" class="home-ticket${canAffordNext?'':' low-gems'}" type="button">
@@ -7900,10 +7903,6 @@ const pMarbleItem=hero.querySelector('#parlorMarbleItem');
 pMarbleItem.addEventListener('click',()=>{
 sfxWoodThud();
 openMarbleCard(mObj,featureOn('marbles')?[{label:L('換彈珠','玉を替える','Change'),onClick:()=>{activeTab='shop';shopView='marbles';renderHub();}}]:[]);
-});
-hero.querySelectorAll('[data-kitline]').forEach(btn=>{
-btn.querySelectorAll('canvas').forEach(drawKitIcon);
-btn.addEventListener('click',()=>{sfxWoodThud();openKitSheet(btn.dataset.kitline);});
 });
 const pKsCv=hero.querySelector('#parlorKsCv');
 if(pKsCv&&regArtInfo){
@@ -7996,7 +7995,7 @@ modes.querySelectorAll('[data-lock]').forEach(b=>b.addEventListener('click',()=>
 norenWrap.appendChild(modes);
 hubContent.appendChild(norenWrap);
 
-if(walletOn()&&featureOn('versus'))hubContent.appendChild(homeFriendsPanel());
+if(FRIENDS_ON&&walletOn()&&featureOn('versus'))hubContent.appendChild(homeFriendsPanel());
 }else if(hubStageView==='map'){
 
 const mapCard=document.createElement('div');
@@ -8112,7 +8111,12 @@ renderHub();
 });
 qmBar.appendChild(chip);
 });
-hubContent.appendChild(qmBar);
+const qmLine=document.createElement('div');
+qmLine.className='qm-line';
+qmLine.appendChild(qmBar);
+const kitBtn=stageKitBtn();
+if(kitBtn)qmLine.appendChild(kitBtn);
+hubContent.appendChild(qmLine);
 {
 const on=qmBar.querySelector('.active');
 if(on)qmBar.scrollLeft=on.offsetLeft-qmBar.offsetLeft-(qmBar.clientWidth-on.offsetWidth) / 2;
@@ -9242,12 +9246,13 @@ c.setTransform(1,0,0,1,0,0);
 }
 
 const TILE_SIL={local:'versus',ladder:'rank'};
+const TILE_PAPER=['daily','endless','train'];
 function drawTileIcon(cv,id){
 const sil=TILE_SIL[id]||id;
 if(typeof sil!=='string'||!UI_ICONS[sil]){drawModeIcon(cv,id);return;}
 const c=cv.getContext('2d'),w=cv.width,pad=w*0.1;
 c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,w);
-c.drawImage(uiIconCanvas(sil,INK),pad,pad,w-pad*2,w-pad*2);
+c.drawImage(uiIconCanvas(sil,TILE_PAPER.includes(id)?'#eae3d0':INK),pad,pad,w-pad*2,w-pad*2);
 }
 const escHtml=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[ch]);
 
@@ -9295,20 +9300,16 @@ let modeSheetTile=null;
 
 
 
-
-const KIT_KIND={
-main:{all:()=>MAIN_CHARMS,gift:true,name:['主線','本編','Main'],title:['主線御守','ステージ御守','Stage Charms'],has:()=>mainCharmsOwned().length||giftPartsOwned().length},
-region:{all:()=>REGION_CHARMS,name:['地區','地域','Region'],title:['地區御守','地域御守','Region Charms'],has:()=>featureOn('double')},
-vs:{all:()=>VS_CHARMS,gift:true,name:['對戰','対戦','VS'],title:['對戰御守','対戦御守','Versus Charms'],has:()=>featureOn('versus')&&(vsCharmState().unlocked.length||giftPartsOwned().length)}
-};
-const kitIds=kind=>Object.keys(KIT_KIND[kind].all()).concat(KIT_KIND[kind].gift?Object.keys(GIFT_PART_BASE):[]);
-const kitOn=(id,kind)=>(GIFT_PART_BASE[id]?giftPartsOwned():kind==='vs'?vsMyCharmIds():kind==='region'?regionCharmsOn():mainCharmsOwned()).includes(id);
-function homeKitHtml(){
-const lines=Object.keys(KIT_KIND).filter(k=>FULL_TEST||KIT_KIND[k].has()).map(k=>{
-const ids=kitIds(k),n=ids.filter(id=>kitOn(id,k)).length,nm=L(...KIT_KIND[k].name);
-return`<button type="button" data-kitline="${k}" aria-label="${nm}${L(`御守帶了 ${n} 個，共 ${ids.length} 個`,`お守り ${ids.length}個中${n}個`,` charms: ${n} of ${ids.length} on`)}"><i>${nm}</i>${ids.map(id=>`<canvas class="${kitOn(id,k)?'on':''}" data-kit="${id}" width="96" height="96"></canvas>`).join('')}</button>`;
-}).join('');
-return lines&&`<div class="home-kit"><b>${L('御守','お守り','Charms')}</b><div>${lines}</div></div>`;
+const autoKit=()=>mainCharmsOwned().concat(giftPartsOwned());
+function stageKitBtn(){
+if(!FULL_TEST&&!featureOn('double')&&!autoKit().length)return null;
+const on=regionCharmsOn(),b=document.createElement('button');
+b.type='button';
+b.className='stage-kit';
+b.innerHTML=`${(on.length?on:autoKit().slice(0,1)).map(id=>`<canvas data-kit="${id}" width="96" height="96"></canvas>`).join('')}<b>${L('御守','お守り','Charms')}</b>`;
+b.querySelectorAll('canvas').forEach(drawKitIcon);
+b.addEventListener('click',()=>{sfxWoodThud();openStageKit();});
+return b;
 }
 function drawKitIcon(cv){
 const c=cv.getContext('2d'),id=cv.dataset.kit;
@@ -9316,37 +9317,8 @@ if(!GIFT_PART_BASE[id]){drawRelicIcon(c,id,48,48,47);return;}
 c.scale(2,2);
 drawShowaPeg(c,id,24,24,15,THEMES[0],0,0.3,false,1);
 }
-function openKitSheet(kind){
-if(kind==='region'){openRegionCharms();return;}
-const vs=kind==='vs';
-const row=id=>{
-const on=kitOn(id,kind),pt=GIFT_PART_BASE[id]&&PARTS[id],ch=vs?VS_CHARMS[id]:MAIN_CHARMS[id];
-const name=pt?L(pt.name,pt.nameJa,pt.nameEn):L(ch.zh,ch.ja,ch.en);
-const fx=pt?L(`開局多 1 個，撞到${PART_SHORT[id][0]}`,`開始時に1個、当たると${PART_SHORT[id][1]}`,`Start with 1. On hit: ${PART_SHORT[id][2]}`):L(...ch.desc(ch.val));
-return`<div class="kit-row${on?' on':''}"><canvas data-kit="${id}" width="96" height="96"></canvas><span><b>${escHtml(name)}</b><small>${escHtml(fx)}</small></span><em>${on?L('有帶','持込中','On'):L('沒帶','なし','Off')}</em></div>`;
-};
-const toRoad=()=>{
-goShop();
-const road=document.querySelector('.charm-ladder');
-if(road)road.scrollIntoView({block:'center'});
-};
-const toPouch=()=>{
-activeTab='stages';hubStageView='versus';renderHub();
-const bag=document.querySelector('.omamori-bag');
-if(bag)bag.scrollIntoView({block:'center'});
-};
-openModeSheet({
-title:L(...KIT_KIND[kind].title),
-sheet:()=>({
-raw:kitIds(kind).map(row).join(''),
-buttons:(vs?[{label:L('換御守','付け替え','Change'),cls:'primary',onClick:toPouch}]:[])
-.concat({label:L('到累計好禮','累計特典へ','Milestone Gifts'),cls:vs?'':'primary',onClick:toRoad})
-})
-});
-}
 
-
-function openRegionCharms(){
+function openStageKit(){
 const own=regionCharmsOwned(),on=regionCharmsOn();
 const row=id=>{
 const ch=REGION_CHARMS[id],have=own.includes(id),worn=on.includes(id);
@@ -9354,16 +9326,22 @@ const n=STAGES.filter(x=>x.ch===ch.ch&&stageSeal(x.id)>=3).length;
 const state=worn?L('帶著','装備中','On'):have?L('沒帶','外し中','Off'):`${regionShort(ch.ch)} ${n}/3`;
 return`<button type="button" class="kit-row${worn?' on':''}" data-regcharm="${id}" ${have?'':'disabled'} aria-pressed="${worn}"><canvas data-kit="${id}" width="96" height="96"></canvas><span><b>${escHtml(L(ch.zh,ch.ja,ch.en))}</b><small>${escHtml(L(...ch.desc(ch.val)))}</small></span><em>${state}</em></button>`;
 };
+const autoRow=id=>{
+const pt=GIFT_PART_BASE[id]&&PARTS[id],ch=MAIN_CHARMS[id];
+const name=pt?T(pt,'name'):L(ch.zh,ch.ja,ch.en);
+const fx=pt?L(`開局多 1 個，撞到${PART_SHORT[id][0]}`,`開始時に1個、当たると${PART_SHORT[id][1]}`,`Start with 1. On hit: ${PART_SHORT[id][2]}`):L(...ch.desc(ch.val));
+return`<div class="kit-row on"><canvas data-kit="${id}" width="96" height="96"></canvas><span><b>${escHtml(name)}</b><small>${escHtml(fx)}</small></span><em>${L('自動帶','自動','Auto')}</em></div>`;
+};
 openModeSheet({
-title:L(...KIT_KIND.region.title),
+title:L('主線御守','ステージ御守','Stage Charms'),
 sheet:()=>({
-raw:`<p class="kit-how"><span>${L('一區 3 關都蓋「極」送 1 個','1地域3台とも「極」で1個','x4 on all 3 stages of a region')}</span><b>${on.length}/${REGION_CHARM_MAX}</b></p>${Object.keys(REGION_CHARMS).map(row).join('')}`,
+raw:(!FULL_TEST&&!featureOn('double')?'':`<p class="kit-how"><span>${L('一區 3 關都蓋「極」送 1 個','1地域3台とも「極」で1個','x4 on all 3 stages of a region')}</span><b>${on.length}/${REGION_CHARM_MAX}</b></p>${Object.keys(REGION_CHARMS).map(row).join('')}`)+autoKit().map(autoRow).join(''),
 buttons:[]
 })
 });
 modeSheetEl.querySelectorAll('[data-regcharm]:not([disabled])').forEach(b=>b.addEventListener('click',()=>{
 if(!regionCharmToggle(b.dataset.regcharm)){sfxLockClink();walletToast(L(`最多帶 ${REGION_CHARM_MAX} 個，先拿下一個。`,`持てるのは${REGION_CHARM_MAX}個まで。先に1つ外してください。`,`Up to ${REGION_CHARM_MAX}. Take one off first.`));return;}
-sfxWoodThud();persist();renderHub();openRegionCharms();
+sfxWoodThud();persist();renderHub();openStageKit();
 }));
 }
 
@@ -9699,7 +9677,7 @@ html:ladderTierHtml(ranked?lad.rating:null),
 buttons:[{label:L('看排行榜','番付を見る','View Ranking'),cls:'secondary',onClick:()=>{activeTab='rank';rankView='ladder';renderHub();}}]
 })
 });
-tiles.push({icon:'friends',title:L('好友名冊','友達名簿','Friends'),tag:L('加好友・看誰開房','友達・部屋','Add · join rooms'),open:()=>openFriends()});
+if(FRIENDS_ON)tiles.push({icon:'friends',title:L('好友名冊','友達名簿','Friends'),tag:L('加好友・看誰開房','友達・部屋','Add · join rooms'),open:()=>openFriends()});
 }
 appendModeTiles(tiles);
 hubContent.appendChild(buildCharmPouch());
@@ -9708,14 +9686,14 @@ hubContent.appendChild(buildCharmPouch());
 
 
 const BAG_TOP_SVG=`<svg class="bag-top" viewBox="0 0 360 76" aria-hidden="true">
-    <path d="M86 40 C74 28 70 16 64 7 Q75 1 86 8 Q97 0 109 7 Q121 0 133 7 Q145 0 157 7 Q169 0 180 7 Q191 0 203 7 Q215 0 227 7 Q239 0 251 7 Q263 0 274 8 Q285 1 296 7 C290 16 286 28 274 40 Z" fill="#2f5670" stroke="#160e0a" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M1.5 77 C4 58 48 60 84 45 L276 45 C312 60 356 58 358.5 77" fill="#24435a" stroke="#160e0a" stroke-width="3"/>
-    <g fill="none" stroke="#173040" stroke-width="2.4" stroke-linecap="round"><path d="M86 11 Q90 26 97 37M109 10 Q111 25 116 37M133 10 Q134 25 137 37M157 10 L158 37M203 10 L202 37M227 10 Q226 25 223 37M251 10 Q249 25 244 37M274 11 Q270 26 263 37"/><path d="M98 50 Q86 60 66 66M120 50 Q114 62 102 71M240 50 Q246 62 258 71M262 50 Q274 60 294 66"/></g>
-    <rect x="82" y="36" width="196" height="11" rx="5.5" fill="#b8322a" stroke="#160e0a" stroke-width="2.4"/>
-    <path d="M94 46l6-9M110 46l6-9M126 46l6-9M142 46l6-9M212 46l6-9M228 46l6-9M244 46l6-9M260 46l6-9" stroke="#7d1d17" stroke-width="2"/>
-    <g stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke="#160e0a" stroke-width="9.5"><path d="M180 41 C160 18 138 26 144 40 C148 52 168 48 180 41 C200 18 222 26 216 40 C212 52 192 48 180 41M180 42 Q172 56 163 63M180 42 Q188 56 197 63"/></g><g stroke="#d1473b" stroke-width="5"><path d="M180 41 C160 18 138 26 144 40 C148 52 168 48 180 41 C200 18 222 26 216 40 C212 52 192 48 180 41M180 42 Q172 56 163 63M180 42 Q188 56 197 63"/></g></g>
-    <rect x="172" y="33" width="16" height="16" rx="5" fill="#b8322a" stroke="#160e0a" stroke-width="2.4"/>
-    <g fill="#e8c87a" stroke="#160e0a" stroke-width="2"><path d="M158 60l10 4-5 11-11-4zM202 60l-10 4 5 11 11-4z"/></g>
+    <path d="M86 40 C74 28 70 16 64 7 Q75 1 86 8 Q97 0 109 7 Q121 0 133 7 Q145 0 157 7 Q169 0 180 7 Q191 0 203 7 Q215 0 227 7 Q239 0 251 7 Q263 0 274 8 Q285 1 296 7 C290 16 286 28 274 40 Z" fill="#3d55c2" stroke="#29211f" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M1.5 77 C4 58 48 60 84 45 L276 45 C312 60 356 58 358.5 77" fill="#3d55c2" stroke="#29211f" stroke-width="3"/>
+    <g fill="none" stroke="#29211f" stroke-width="2.4" stroke-linecap="round"><path d="M86 11 Q90 26 97 37M109 10 Q111 25 116 37M133 10 Q134 25 137 37M157 10 L158 37M203 10 L202 37M227 10 Q226 25 223 37M251 10 Q249 25 244 37M274 11 Q270 26 263 37"/><path d="M98 50 Q86 60 66 66M120 50 Q114 62 102 71M240 50 Q246 62 258 71M262 50 Q274 60 294 66"/></g>
+    <rect x="82" y="36" width="196" height="11" rx="5.5" fill="#a5332a" stroke="#29211f" stroke-width="2.4"/>
+    <path d="M94 46l6-9M110 46l6-9M126 46l6-9M142 46l6-9M212 46l6-9M228 46l6-9M244 46l6-9M260 46l6-9" stroke="#29211f" stroke-width="2"/>
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke="#29211f" stroke-width="9.5"><path d="M180 41 C160 18 138 26 144 40 C148 52 168 48 180 41 C200 18 222 26 216 40 C212 52 192 48 180 41M180 42 Q172 56 163 63M180 42 Q188 56 197 63"/></g><g stroke="#d1473b" stroke-width="5"><path d="M180 41 C160 18 138 26 144 40 C148 52 168 48 180 41 C200 18 222 26 216 40 C212 52 192 48 180 41M180 42 Q172 56 163 63M180 42 Q188 56 197 63"/></g></g>
+    <rect x="172" y="33" width="16" height="16" rx="5" fill="#a5332a" stroke="#29211f" stroke-width="2.4"/>
+    <g fill="#f6c453" stroke="#29211f" stroke-width="2"><path d="M158 60l10 4-5 11-11-4zM202 60l-10 4 5 11 11-4z"/></g>
   </svg>`;
 function buildCharmPouch(){
 const st=vsCharmState();
@@ -10079,7 +10057,8 @@ return save.walletDev;
 
 const FRIEND_MAX=50;
 let friendsEl=null,friendsData=null,friendsRecent=null,friendsTimer=0,friendsDel=null,friendsInput='',friendsFound=null;
-function friendRoomSet(code){if(walletOn())ladderRpc('sp_room',{p_room:code}).catch(()=>{});}
+const FRIENDS_ON=false;
+function friendRoomSet(code){if(FRIENDS_ON&&walletOn())ladderRpc('sp_room',{p_room:code}).catch(()=>{});}
 function openFriends(){
 if(!walletOn()){walletToast(L('要連上伺服器才能用好友名冊。','サーバー接続が必要です。','Needs the server.'));return;}
 friendsFound=null;
@@ -13453,8 +13432,8 @@ const HUB_TOURS=[
 {id:'codex',when:()=>onHome()&&(save.clearedStages||[]).length>=2,steps:()=>[
 {target:'.b-tab[data-tab="codex"]',title:L('手帖開放了','手帖が開いた','Your notebook is open'),body:L('每天三張懸賞，做到就領金錠','毎日3枚の懸賞、達成で金塊','Three bounties a day, paid in ingots')}
 ]},
-{id:'kit',when:()=>onHome()&&mainCharmsWorn().length>0,steps:()=>[
-{target:'.home-kit',title:L('御守：帶進場，整局有效','お守り：持ち込むと、ずっと効く','Charms work for the whole run'),body:L('點一列，看現在帶了哪些','列を押すと、今の中身が見える','Tap a row to see what you carry')}
+{id:'kit',when:()=>onRegion()&&mainCharmsWorn().length>0,steps:()=>[
+{target:'.stage-kit',title:L('御守：帶進場，整局有效','お守り：持ち込むと、ずっと効く','Charms work for the whole run'),body:L('點開，看現在帶了哪些','押すと、今の中身が見える','Tap to see what you carry')}
 ]},
 {id:'region',when:onRegion,steps:()=>[
 {target:'.stage-tix:not(.boss)',title:L('由上往下，一關一關打','上から順番に打っていく','Play from top to bottom'),body:L('點票根，看每一波帳單和名物','券を押すと、請求額と名物が見える','Tap a ticket for its bills and keepsake')}
@@ -19122,6 +19101,7 @@ linked
 ?L(`已綁定 Google${u&&u.email?`（${escHtml(u.email)}）`:''}。換手機時用同一個帳號登入就能找回。`,`Google 連携済み${u&&u.email?`（${escHtml(u.email)}）`:''}。機種変更時も同じアカウントで復元できます。`,`Linked to Google${u&&u.email?` (${escHtml(u.email)})`:''}. Sign in with it on a new device to recover everything.`)
 :L('資料只在這支手機','データはこの端末だけ','Your data lives only on this phone'),
 linked?'':`<span class="ms-note">${L(`綁定後換手機也找得回・送 ${LINK_BONUS} ${goldUnit()}`,`連携で機種変更も安心・${goldUnit()} ${LINK_BONUS}`,`Link to keep it on a new phone · +${LINK_BONUS} ${goldUnit()}`)}</span>`
+,walletState().code?L(`好友碼 ${escHtml(walletState().code)}`,`友達コード ${escHtml(walletState().code)}`,`Friend code ${escHtml(walletState().code)}`):''
 ].filter(Boolean),
 buttons:linked
 ?[
@@ -20064,12 +20044,12 @@ return{title:win?L('打成了！','成功！','It worked!'):L('打壞了','失�
 {
 id:'spare_part_loan',
 title:L('隔壁店來借零件','隣の店が部品を借りに','The Neighbor Needs a Part'),
-get:[L('租金，現金','貸し賃、所持金','Rent, cash'),`+$${Math.round(currentWaveBill()*0.1).toLocaleString()}`],
+get:[L('租金，現金','貸し賃、所持金','Rent, cash'),`+$${Math.round(currentWaveBill()*0.05).toLocaleString()}`],
 cost:[L('盤上 ★2 以上的零件（隨機 1 個）','盤面の★2以上の部品1個（ランダム）','1 random part at ★2+'),L('−1 星','★−1','★ −1')],
 accept:L('借他','貸す','Lend it'),
 can:()=>run.pegs.some(p=>modPeg(p)&&(p.level||1)>=2),
 apply:()=>{
-addRunCash(Math.round(currentWaveBill()*0.1),BILL_CASH);
+addRunCash(Math.round(currentWaveBill()*0.05),BILL_CASH);
 const p=anyOf(run.pegs.filter(q=>modPeg(q)&&(q.level||1)>=2)),was=p.level;
 setStar(p,was-1);
 return{label:partNames([p.type]),big:`★${was} → ★${was-1}`};
@@ -20159,17 +20139,17 @@ run.eventBillMult=SECRET_BILL[secret.id];
 },
 {
 id:'blackout_neon',
-title:L('電燈壞了','電球切れ','Blown Bulb'),
-get:[L('空釘孔裝上隨機零件','空き穴にランダムな部品','Random parts fill empty slots'),L('2 個','2個','2 parts')],
+title:L('摸黑裝零件','暗がりで取り付け','Fitting in the Dark'),
+get:[L('空釘孔裝上隨機零件','空き穴にランダムな部品','Random parts fill empty slots'),L('3 個','3個','3 parts')],
 cost:[ballsL,L('−3 顆','−3玉','−3')],
 accept:L('搶裝','装着','Install'),
-can:()=>(run.dropsLeft||0)>=5&&run.pegs.filter(p=>p.type==='empty').length>=2,
+can:()=>(run.dropsLeft||0)>=5&&run.pegs.filter(p=>p.type==='empty').length>=3,
 apply:()=>{
 run.dropsLeft=Math.max(1,run.dropsLeft-3);
 const empties=run.pegs.filter(p=>p.type==='empty');
 const pool=['gold','split','mult','magnet','abacus'];
 const won=[];
-for(let k=0;k<2&&empties.length>0;k++){
+for(let k=0;k<3&&empties.length>0;k++){
 const idx=Math.floor(Math.random()*empties.length);
 const p=empties.splice(idx,1)[0];
 p.type=partFor(pool[Math.floor(Math.random()*pool.length)]);
@@ -20228,7 +20208,7 @@ deal.classList.remove('acted','result','bad','patron');
 eventDeclineBtn.classList.remove('hidden');
 side(eventGet,ev.getHead||L('拿到','もらう','You get'),ev.get);
 side(eventCost,ev.costHead||L('付出','代わりに','You pay'),ev.cost);
-paintEventArt(ev.id);
+eventMood(ev.id);paintEventArt(ev.id);
 setWood(eventModal);
 eventModal.style.setProperty('--wood-back',`url(${woodTexture('back')})`);
 eventAcceptBtn.textContent=ev.accept;
@@ -20313,7 +20293,7 @@ return d;
 }
 function openPatron(id,onDone){
 const d=patronDeal(id),bet=id==='rival',deal=id==='broker',nail=id==='nail';
-run.patronMet=true;
+eventMood(id);run.patronMet=true;
 run.eventsSeen=(run.eventsSeen||0)+1;
 save.patrons={...(save.patrons||{}),prev:id};
 cgGameplayStop();
