@@ -2026,7 +2026,7 @@ const oldIdx=bgmActiveIdx;
 const newIdx=1-oldIdx;
 const oldDeck=bgmDecks[oldIdx];
 const newDeck=bgmDecks[newIdx];
-const url=`./bgm_${recId}.mp3?v=20`;
+const url=`./bgm_${recId}.mp3?v=21`;
 bgmSourceMode='file';
 if(!(save.settings.bgm||previewRecordId)||cgMuted||cgAdActive||oldDeck.paused){
 oldDeck.pause();
@@ -2106,7 +2106,7 @@ bgmDecks[0].load();
 bgmSourceMode='checking';
 const lazy=!bgmTouched||!(save.settings.bgm||previewRecordId);
 bgmDecks[0].preload=lazy?'none':'auto';
-bgmDecks[0].src=`./bgm_${rec.id}.mp3?v=20`;
+bgmDecks[0].src=`./bgm_${rec.id}.mp3?v=21`;
 if(!lazy)bgmDecks[0].load();
 }
 applyBgmDeckVolumes();
@@ -21372,7 +21372,7 @@ sfxWoodThud();
 const gain=Math.round((12+p.charge)*starMul);
 (soloExtras()?run.pegs.filter(q=>q.type==='lantern'):[p]).forEach(q=>{q.charge=Math.min(brB(q)?150:90,(q.charge||0)+6);});
 addRunCash(gain);
-if(soloExtras())b.val=Math.min(9999,b.val+Math.round(gain*LAMP_VAL));
+if(soloExtras())b.val=Math.min(9999,b.val+Math.round(Math.min(gain*LAMP_VAL,b.val*LAMP_CAP)));
 addPopup(p.x,p.y,`${L('點燈+$','点灯+$','LANTERN+$')}${gain}`,'#c8342b');
 sfxBrassPin(b.combos+1);
 }else if(p.type==='split'&&!b.splitUsed&&run.balls.length<24){
@@ -21638,7 +21638,7 @@ const DRUM_BOUNCE=0.85;
 const drumShow=()=>(run&&(run.vs||run.week)?DRUM_OLD:DRUM_SOLO)[0];
 const drumMul=p=>(soloExtras()?DRUM_SOLO:DRUM_OLD)[p.level===3?(brA(p)?3:2):p.level===2?1:0];
 
-const LAMP_VAL=0.4;
+const LAMP_VAL=0.4,LAMP_CAP=0.3;
 
 const OMI_STEP=0.08;
 const sameParts=k=>(soloExtras()?Math.max(1,run.pegs.filter(q=>q.type===k).length):1);
@@ -23220,11 +23220,11 @@ c.save();c.globalAlpha=a;c.drawImage(darkCv,0,0);c.restore();
 const TRAIN_STAGE=12,TRAIN_SECS=60,TRAIN_GAP=0.72,TRAIN_BALLS=30;
 
 const TRAIN_DAYS=[
-{bill:65000,parts:{gold:2,split:1,mult:1,lantern:1,recycle:1}},
-{bill:82000,parts:{lantern:3,gold:1,split:1,mult:1}},
+{bill:55000,parts:{gold:2,split:1,mult:1,lantern:1,recycle:1}},
+{bill:54000,parts:{lantern:3,gold:1,split:1,mult:1}},
 {bill:130000,parts:{saisen:2,dohyo:1,gold:2,mult:1}},
 {bill:55000,parts:{abacus:2,split:2,fan:1,gold:1}},
-{bill:50000,parts:{torii:2,lantern:1,gold:1,split:1,mult:1}},
+{bill:40000,parts:{torii:2,lantern:1,gold:1,split:1,mult:1}},
 {bill:68000,parts:{gong:2,magnet:1,gold:2,torii:1}},
 {bill:90000,parts:{omikuji:3,mult:1,fan:1,recycle:1}}
 ];
