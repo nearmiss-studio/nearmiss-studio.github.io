@@ -9090,7 +9090,7 @@ const goVersus=()=>{sfxWoodThud();activeTab='stages';hubStageView='versus';rende
 
 ladderGrantRewards();
 const peakTi=LADDER_TIERS.indexOf(ladderTier(Math.max((lad&&lad.peak)||0,games>0?rating:0)));
-const catShort={crest:L('珠紋','玉紋','Crest'),trail:L('拖尾','軌跡','Trail'),seal:L('落款','落款','Seal'),title:L('頭銜','称号','Title'),plate:L('名札','名札','Plate')};
+const catShort={crest:L('名札花紋','名札の紋','Plate crest'),trail:L('拖尾','軌跡','Trail'),title:L('頭銜','称号','Title'),plate:L('名札','名札','Plate')};
 const frac=next?Math.max(0,Math.min(1,(rating-tier.min) / (next.min-tier.min))):1;
 const losses=me?me.losses:Math.max(0,games-wins);
 const record=games>0
@@ -9421,7 +9421,7 @@ openModeSheet({
 title:L('加倍帳單','倍の請求','Raised Bills'),
 sheet:()=>({
 raw:`<h3 class="tier-name">${escHtml(stageTitle(st))}</h3>${[1,2,3].map(row).join('')}
-          <div class="tier-goal"><span>${L(`${nm} 3 關都「參倍」`,`${nm}3台とも「参倍」`,`All 3 in ${nm} at x3`)} <u>${count(2)}/3</u></span><b>${L(`珠紋「${cr.zh}」`,`玉紋「${cr.ja}」`,`${cr.en} crest`)}</b></div>
+          <div class="tier-goal"><span>${L(`${nm} 3 關都「參倍」`,`${nm}3台とも「参倍」`,`All 3 in ${nm} at x3`)} <u>${count(2)}/3</u></span><b>${L(`名札花紋「${cr.zh}」`,`名札の紋「${cr.ja}」`,`${cr.en} plate crest`)}</b></div>
           <div class="tier-goal"><span>${L(`${nm} 3 關都「極」`,`${nm}3台とも「極」`,`All 3 in ${nm} at x4`)} <u>${count(3)}/3</u></span><b>${rc?L(`御守「${rc.zh}」`,`御守「${rc.ja}」`,rc.en):L('頭銜變金色','称号が金色に','Gold title')}</b></div>`,
 buttons:[]
 })
@@ -10007,7 +10007,7 @@ return el;
 
 
 
-const WALLET_CATS=['crest','trail','seal','title','plate'];
+const WALLET_CATS=['crest','trail','title','plate'];
 const PASS_GOLD_FREE=[4,9];
 function walletOn(){return netHasServer();}
 function walletState(){
@@ -10035,7 +10035,8 @@ function walletApply(st){
 if(!st||typeof st!=='object'||!Array.isArray(st.owned))return;
 const w=walletState();
 w.gold=Number(st.gold)||0;w.piggy=Number(st.piggy)||0;w.spend=Number(st.spend)||0;w.peak=Number(st.peak)||0;
-w.owned=st.owned.slice();w.passClaims=Array.isArray(st.pass_claims)?st.pass_claims.slice():[];
+w.owned=st.owned.map(k=>k==='seal:hatsu'?'title:hatsu':k);
+w.passClaims=Array.isArray(st.pass_claims)?st.pass_claims.slice():[];
 w.season=st.season||'';w.test=st.test!==false;w.synced=Date.now();
 w.monthlyUntil=st.monthly_until||'';
 if(st.code)w.code=String(st.code);
@@ -11153,7 +11154,7 @@ const SHOP_MONTHLY={now:500,daily:50,price:150};
 
 
 
-const SHOP_STARTER={n:1500,price:150,charmVal:600,sealVal:1200};
+const SHOP_STARTER={n:1500,price:150,charmVal:600,titleVal:1200};
 
 
 const SHOP_ICEBREAKER={n:300,price:30,crestVal:800,gems:1500};
@@ -11365,18 +11366,18 @@ const iN=SHOP_ICEBREAKER.n,iP=SHOP_ICEBREAKER.price,iG=SHOP_ICEBREAKER.gems;
 const iRef=SHOP_INGOT_PACKS.find(p=>p.price===iP)||SHOP_INGOT_PACKS[0];
 
 const iWorth=Math.round((iN+SHOP_ICEBREAKER.crestVal+iG / XCH_RATE)*iRef.price / iRef.n / 10)*10;
-const iSeal=`<span class="kx-seal"><i class="hanko-seal">初</i></span>`;
+const iCrest=cv=>{const c=cv.getContext('2d'),k=cv.width / 48;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,48,48);drawVsCrest(c,'icebreaker',24,24,15);};
 const iGoods=[
 {draw:cv=>drawModeIcon(cv,goldIcon('ingot')),label:`${U} ${iN.toLocaleString()}`},
 {draw:cv=>drawModeIcon(cv,'ingot2'),label:`${L('金錠','金塊','Ingots')} ${iG.toLocaleString()}`},
-{html:iSeal,label:L('限定珠紋','限定玉紋','Crest')}
+{draw:iCrest,label:L('限定名札花紋','限定の名札紋','Plate crest')}
 ];
 const iOff=Math.round((1-iP / iWorth)*100);
 const ice={
 icon:'starter',title:L('新手包','初心者パック','Starter Pack'),badge:iapPriceLabel('icebreaker_pack',iP),
 sheet:shopPaidSheet([
 L(`價值 NT$${iWorth.toLocaleString()}・${iOff}% OFF`,`価値 NT$${iWorth.toLocaleString()}・${iOff}% OFF`,`Worth NT$${iWorth.toLocaleString()} · ${iOff}% off`),
-`<span class="ms-note">${L('限購一次・珠紋在線上對戰顯示','1回限り・玉紋は対戦で表示','Once only · crest shows in versus')}</span>`
+`<span class="ms-note">${L('限購一次・花紋印在你的名札上','1回限り・紋は名札に付く','Once only · crest goes on your name plate')}</span>`
 ],iP,'icebreaker_pack',iGoods)
 };
 const card=document.createElement('button');
@@ -11387,10 +11388,11 @@ card.innerHTML=`<span class="kx-hero-head"><strong>${escHtml(ice.title)}</strong
         <span class="kx-hero-items">
           <span><canvas width="144" height="144"></canvas><b>${iN.toLocaleString()}</b></span>
           <span><canvas width="144" height="144"></canvas><b>${L(`金錠 ${iG.toLocaleString()}`,`金塊 ${iG.toLocaleString()}`,`${iG.toLocaleString()} ingots`)}</b></span>
-          <span>${iSeal}<b>${L('初陣櫻紋','初陣桜紋','Crest')}</b></span>
+          <span><canvas width="144" height="144"></canvas><b>${L('名札花紋','名札の紋','Plate crest')}</b></span>
         </span>
         <span class="kx-price big">${escHtml(iapPriceLabel('icebreaker_pack',iP))}</span>`;
-const[ic1,ic2]=card.querySelectorAll('canvas');
+const[ic1,ic2,ic3]=card.querySelectorAll('canvas');
+iCrest(ic3);
 drawModeIcon(ic1,goldIcon('ingot'));
 drawModeIcon(ic2,'ingot2');
 card.addEventListener('click',()=>openModeSheet(ice));
@@ -11401,32 +11403,31 @@ hubContent.appendChild(card);
 
 const sN=SHOP_STARTER.n,sP=SHOP_STARTER.price;
 const sRef=SHOP_INGOT_PACKS.find(p=>p.price===sP)||SHOP_INGOT_PACKS[0];
-const sWorth=Math.round((sN+SHOP_STARTER.charmVal+SHOP_STARTER.sealVal)*sRef.price / sRef.n / 10)*10;
+const sWorth=Math.round((sN+SHOP_STARTER.charmVal+SHOP_STARTER.titleVal)*sRef.price / sRef.n / 10)*10;
 const sOff=Math.round((1-sP / sWorth)*100);
 const sBonusTxt=L(`價值 NT$${sWorth.toLocaleString()}・${sOff}% OFF`,`価値 NT$${sWorth.toLocaleString()}・${sOff}% OFF`,`Worth NT$${sWorth.toLocaleString()} · ${sOff}% off`);
-const sSeal=VS_COS.seal.find(x=>x.id==='hatsu');
+const sTitle=`<span class="kx-seal">${vsTitleHtmlOf(vsCosItem('title','hatsu'))}</span>`;
 const starter={
 icon:'starter',title:L('支持包','応援パック','Support Pack'),badge:iapPriceLabel('starter_pack',sP),
 sheet:shopPaidSheet([
 sBonusTxt,
-`<span class="ms-note">${L('限購一次・御守與落款用在線上對戰','1回限り・御守と落款は対戦用','Once only · charm and seal are for versus')}</span>`
+`<span class="ms-note">${L('限購一次・御守對戰用、頭銜掛名札','1回限り・御守は対戦用、称号は名札に','Once only · charm for versus, title for your plate')}</span>`
 ],sP,'starter_pack',[
 {draw:cv=>drawModeIcon(cv,goldIcon('ingot3')),label:`${U} ${sN.toLocaleString()}`},
 {draw:cv=>drawCharmBadge(cv,'wide'),label:L('寬口拉桿','広口レバー','Wide Plunger')},
-{html:`<span class="kx-seal"><i class="hanko-seal vs-seal seal-hatsu">${escHtml(L(sSeal.zh,sSeal.ja,sSeal.en))}</i></span>`,label:L('限定落款','限定落款','Win seal')}
+{html:sTitle,label:L('限定頭銜','限定称号','Title')}
 ])
 };
-if(!vsCosOwned('seal','hatsu')){
+if(!vsCosOwned('title','hatsu')){
 const hero=document.createElement('button');
 hero.type='button';
 hero.className='kx-hero full-span-card';
-const hSeal=VS_COS.seal.find(x=>x.id==='hatsu');
 hero.innerHTML=`<span class="kx-hero-head"><strong>${escHtml(starter.title)}</strong><small>${L('限購一次','1回限り','Once only')}</small></span>
         ${sOff>0?`<span class="kx-off"><b>${sOff}%</b>OFF</span>`:''}
         <span class="kx-hero-items">
           <span><canvas width="144" height="144"></canvas><b>${sN.toLocaleString()}</b></span>
           <span><canvas width="144" height="144"></canvas><b>${L('寬口拉桿','広口レバー','Wide Plunger')}</b></span>
-          <span><span class="kx-seal"><i class="hanko-seal vs-seal seal-hatsu">${escHtml(L(hSeal.zh,hSeal.ja,hSeal.en))}</i></span><b>${L('限定落款','限定落款','Win seal')}</b></span>
+          <span>${sTitle}<b>${L('限定頭銜','限定称号','Title')}</b></span>
         </span>
         <span class="kx-price big">${escHtml(iapPriceLabel('starter_pack',sP))}</span>`;
 const[c1,c2]=hero.querySelectorAll('canvas');
@@ -15277,7 +15278,7 @@ seal=L(...BILL_TIERS[run.billTier].name);
 if(sealInfo){
 const cr=VS_COS.crest.find(x=>x.sealTri===sealInfo.ch),nm=regionShort(sealInfo.ch),rc=REGION_CHARMS[regionCharmOf(sealInfo.ch)];
 note=L(`朱印到手 +${sealInfo.amt} 錠`,`朱印を獲得 +${sealInfo.amt}`,`New seal: +${sealInfo.amt} ingots`)
-+(sealInfo.crest&&cr?`\n${L(`珠紋「${cr.zh}」到手`,`玉紋「${cr.ja}」を獲得`,`Crest unlocked: ${cr.en}`)}`:'')
++(sealInfo.crest&&cr?`\n${L(`名札花紋「${cr.zh}」到手`,`名札の紋「${cr.ja}」を獲得`,`Plate crest unlocked: ${cr.en}`)}`:'')
 +(sealInfo.gold&&rc?`\n${L(`御守「${rc.zh}」到手`,`御守「${rc.ja}」を獲得`,`Charm unlocked: ${rc.en}`)}`:'')
 +(sealInfo.gold?`\n${L(`「${nm}制霸」頭銜變金色`,`称号「${nm}制覇」が金色に`,`${nm} Champ title is now gold`)}`:'');
 }
@@ -15533,29 +15534,10 @@ trail:[
 {id:'q_ochiba',zh:'落葉',ja:'落葉',en:'Falling Leaves',price:2000},
 {id:'q_konayuki',zh:'粉雪',ja:'粉雪',en:'Powder Snow',price:2000}
 ],
-seal:[
-{id:'win',zh:'優勝',ja:'優勝',en:'WIN',price:0},
-{id:'hatsu',zh:'初陣',ja:'初陣',en:'初陣',starter:true},
-{id:'tenka',zh:'天下一',ja:'天下一',en:'天下一',price:800},
-{id:'ippon',zh:'一本',ja:'一本',en:'一本',price:800},
-{id:'daisho',zh:'大勝利',ja:'大勝利',en:'大勝利',price:1500},
-{id:'muso',zh:'無雙',ja:'無双',en:'無雙',price:1800},
-{id:'senryo',zh:'千兩',ja:'千両',en:'千兩',price:2000},
-{id:'q_hanami',zh:'花見',ja:'花見',en:'花見',price:1800},
-{id:'q_matsuri',zh:'夏祭',ja:'夏祭',en:'夏祭',price:1800},
-{id:'q_tsukimi',zh:'月見',ja:'月見',en:'月見',price:1800},
-{id:'q_yukimi',zh:'雪見',ja:'雪見',en:'雪見',price:1800},
-
-{id:'r_itto',zh:'見事',ja:'見事',en:'見事',rank:3},
-{id:'r_meijin',zh:'妙手',ja:'妙手',en:'妙手',rank:4},
-{id:'r_tatsujin',zh:'神技',ja:'神技',en:'神技',rank:5},
-{id:'r_bancho',zh:'覇道',ja:'覇道',en:'覇道',rank:6},
-
-{id:'joya_26',zh:'除夜',ja:'除夜',en:'除夜',joya:2026}
-],
 
 title:[
 {id:'none',zh:'無頭銜',ja:'なし',en:'None',price:0},
+{id:'hatsu',zh:'初陣',ja:'初陣',en:'First Battle',starter:true},
 {id:'joren',zh:'常連客',ja:'常連客',en:'Regular',ach:{k:'games',n:10}},
 {id:'tamaun',zh:'珠運亨通',ja:'玉運上々',en:'Lucky Shot',ach:{k:'streak',n:3}},
 {id:'kanban',zh:'看板打手',ja:'看板打ち',en:'Marquee Player',ach:{k:'wins',n:20}},
@@ -15564,6 +15546,8 @@ title:[
 {id:'t_meijin',zh:'打珠名人',ja:'玉打ち名人',en:'Master',rank:4},
 {id:'t_tatsujin',zh:'遊技達人',ja:'遊技達人',en:'Grandmaster',rank:5},
 {id:'t_bancho',zh:'帝都番長',ja:'帝都番長',en:'Boss of Teito',rank:6},
+
+{id:'joya_26',zh:'除夜',ja:'除夜',en:'New Year Bell',joya:2026},
 
 {id:'w_1',zh:'名台之主',ja:'名台の主',en:'Table Champion',week:1},
 {id:'w_3',zh:'名台三傑',ja:'名台三傑',en:'Weekly Top 3',week:3},
@@ -15605,7 +15589,8 @@ plate:[
 {id:'kanban',zh:'老舖看板',ja:'老舗の看板',en:'Old Signboard',chairs:true}
 ]
 };
-const VS_COS_CATS=['crest','trail','seal','title','plate'];
+
+const VS_COS_CATS=['crest','trail','title','plate'];
 
 const SEASON_TITLE={2:['二等','二等','2nd Class'],3:['一等','一等','1st Class'],4:['名人','名人','Master'],5:['達人','達人','Grandmaster'],6:['番長','番長','Boss'],8:['十傑','十傑','Top 10'],9:['優勝','優勝','Champion']};
 const MONTH_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -15728,6 +15713,16 @@ star:{dye:'#23395b',mate:'dot',art(P,f){P.dot(f,0,0,0.25);for(let i=0;i<6;i++){c
 sakura:{dye:'#84364a',mate:'petal',art(P,f,d,c){
 for(let i=0;i<5;i++)P.turn(0,0,i*Math.PI*2 / 5,()=>{c.save();c.translate(0,-0.42);c.scale(0.62,0.68);P.fill(f,PETAL);c.restore();P.line(d,0.045,[[0,-0.1],[0,-0.36]]);P.dot(d,0,-0.38,0.055);});
 P.dot(d,0,0,0.1);
+}},
+
+icebreaker:{dye:'#a5332a',mate:'petal',art(P,f,d,c){
+[-1,1].forEach(s=>P.turn(0,0,s*Math.PI / 4,()=>{
+P.line(f,0.07,[[0,0.8],[0,-0.6]]);P.poly(f,[[0,-0.86],[0.12,-0.58],[-0.12,-0.58]]);
+[0.5,0.62,0.74].forEach(y=>{P.line(f,0.055,[[-0.14,y+0.1],[0,y],[0.14,y+0.1]]);});
+}));
+P.dot(d,0,0,0.56);
+for(let i=0;i<5;i++)P.turn(0,0,i*Math.PI*2 / 5,()=>{c.save();c.translate(0,-0.29);c.scale(0.44,0.48);P.fill(f,PETAL);c.restore();P.line(d,0.04,[[0,-0.08],[0,-0.27]]);});
+P.dot(d,0,0,0.08);
 }},
 fuku:{dye:'#4f5b2c',mate:'dot',art(P,f,d){
 P.dot(f,0,0.27,0.44);P.dot(f,0,-0.3,0.28);P.poly(f,[[-0.14,-0.2],[0.14,-0.2],[0.18,0.05],[-0.18,0.05]]);
@@ -16877,7 +16872,7 @@ c.strokeStyle=INK;
 c.lineWidth=2.5;
 c.fillRect(mx-15,knobY-12,30,14);
 c.strokeRect(mx-15,knobY-12,30,14);
-if(run.vs.drops[0]>0){const m0=vsMarble(0);drawMarbleShowa(c,m0,mx,knobY-14-m0.r,m0.r);drawVsOwnerRing(c,0,mx,knobY-14-m0.r,m0.r);drawVsCrest(c,vsCos(0).crest,mx,knobY-14-m0.r,m0.r);vsSoulOrbit(c,0,mx,knobY-14-m0.r,m0.r);}
+if(run.vs.drops[0]>0){const m0=vsMarble(0);drawMarbleShowa(c,m0,mx,knobY-14-m0.r,m0.r);drawVsOwnerRing(c,0,mx,knobY-14-m0.r,m0.r);vsSoulOrbit(c,0,mx,knobY-14-m0.r,m0.r);}
 }
 
 
@@ -17245,8 +17240,8 @@ vs.phase='over';
 const champ=vs.wins[0]>vs.wins[1]?0:vs.wins[1]>vs.wins[0]?1:(vs.cash[0]>vs.cash[1]?0:vs.cash[1]>vs.cash[0]?1:-1);
 vs.modal={
 win:champ,
-sealId:champ>=0?vsCos(champ).seal:'',
-seal:champ>=0?(()=>{const it=vsCosItem('seal',vsCos(champ).seal);return L(it.zh,it.ja,it.en);})():L('和局','引分','DRAW'),
+sealId:champ>=0?'win':'',
+seal:champ>=0?L('優勝','優勝','WIN'):L('和局','引分','DRAW'),
 title:vs.guest&&champ>=0?(champ===0?L('你贏了！','あなたの勝ち！','You win!'):L('客人贏了！','お客の勝ち！','Customer wins!'))
 :champ>=0?L(`${vsSideName(champ)}獲勝！`,`${vsSideName(champ)}の勝ち！`,`${vsSideName(champ)} wins!`):L('平分秋色！','引き分け！',"It's a draw!"),
 lines:[rcLine,winLine,totLine,stealLine],
@@ -17308,13 +17303,12 @@ function renderVsModal(md){
 if(!md){vsModal.classList.add('hidden');return;}
 if(run&&run.vs&&run.vs.phase==='over'&&!run.dayTicked){run.dayTicked=true;dayTick('versus');weekStampMark();persist();}
 vsModalSeal.textContent=md.seal;
-const fancySeal=md.sealId&&md.sealId!=='win'&&VS_COS.seal.some(x=>x.id===md.sealId);
-const sealCls=`hanko-seal${md.sealId?` vs-seal seal-${fancySeal?md.sealId:'win'}`:''}`;
+const sealCls=`hanko-seal${md.sealId?' vs-seal seal-win':''}`;
 if(vsModalSeal.className!==sealCls||vsModalSeal.dataset.txt!==md.seal){
 vsModalSeal.className='hanko-seal';void vsModalSeal.offsetWidth;
 vsModalSeal.className=sealCls;vsModalSeal.dataset.txt=md.seal;
 }
-vsModalSeal.style.color=vsModalSeal.style.borderColor=(md.win>=0&&!fancySeal)?VS_SIDES[md.win].col:'';
+vsModalSeal.style.color=vsModalSeal.style.borderColor=md.win>=0?VS_SIDES[md.win].col:'';
 vsModalTitle.textContent=md.title;
 renderVsScore(md);
 vsModalNextBtn.textContent=md.btn;
@@ -18078,7 +18072,7 @@ plateDuelTimer=setTimeout(shut,2800);
 }
 
 
-let lookCat='crest';
+let lookCat='plate';
 const lookSel={};
 function mountVsShop(){
 vsCosEnsure();
@@ -18102,9 +18096,7 @@ const pc=cv.getContext('2d'),k=cv.width / w;
 pc.setTransform(k,0,0,k,0,0);
 pc.clearRect(0,0,w,h);
 if(cat==='crest'){
-drawMarbleShowa(pc,MARBLES[0],w / 2,h / 2,13);
-drawVsOwnerRing(pc,0,w / 2,h / 2,13);
-drawVsCrest(pc,id,w / 2,h / 2,13);
+drawVsCrest(pc,id,w / 2,h / 2,14);
 }else{
 const pos=tt=>({x:w / 2+(w / 2-12)*Math.cos(tt*2.1),y:h / 2+(h / 2-10)*Math.sin(tt*4.2)});
 const fake={owner:0,r:6,trail:Array.from({length:10},(_,i)=>pos(t-(9-i)*0.05))};
@@ -18159,31 +18151,28 @@ const cat=lookCat,base=VS_COS[cat][0].id,eq=save.vsCos.equip;
 const sel=vsCosItem(cat,lookSel[cat]||eq[0][cat]),owned=vsCosOwned(cat,sel.id);
 const coin=`<i class="pu ${walletOn()?'koban':'ingot'}"></i>`;
 
-const names={crest:L('珠紋','玉紋','Crest'),trail:L('拖尾','軌跡','Trail'),seal:L('落款','落款','Seal'),title:L('頭銜','称号','Title'),plate:L('名札','名札','Plate')};
+const names={trail:L('拖尾','軌跡','Trail'),title:L('頭銜','称号','Title'),plate:L('名札','名札','Plate')};
 const noren=$('.look-noren');
 noren.innerHTML='';
-VS_COS_CATS.forEach(k=>{
+const tab=cat==='crest'?'plate':cat;
+['plate','title','trail'].forEach(k=>{
 const b=document.createElement('button');
-b.type='button';b.textContent=names[k];b.className=k===cat?'on':'';
-b.setAttribute('aria-pressed',String(k===cat));
+b.type='button';b.textContent=names[k];b.className=k===tab?'on':'';
+b.setAttribute('aria-pressed',String(k===tab));
 b.addEventListener('click',()=>{lookCat=k;sfxWoodThud();renderVsShop();});
 noren.appendChild(b);
 });
 
 
 const stage=$('.look-stage');
-stage.innerHTML='';stage.className=`look-stage at-${cat}`;
-const sealHtml=it=>`<span class="hanko-seal vs-seal seal-${it.id}">${escHtml(L(it.zh,it.ja,it.en))}</span>`;
-if(cat==='crest'||cat==='trail')stage.appendChild(lookCanvas(cat,sel.id,120,50,8));
-else if(cat==='seal'){
-stage.innerHTML=`<button type="button" class="look-paper" aria-label="${L('再蓋一次','もう一度押す','Stamp again')}">${sealHtml(sel)}</button>`;
-stage.firstChild.addEventListener('click',()=>{stage.firstChild.innerHTML=sealHtml(sel);sfxWoodThud();});
-}else if(cat==='plate'){const p=plateMine();p.cos.plate=sel.id;stage.innerHTML=plateHtml(p);platePaint(stage,p);}
+stage.innerHTML='';stage.className=`look-stage at-${tab}`;
+if(cat==='trail')stage.appendChild(lookCanvas(cat,sel.id,120,50,8));
+else if(tab==='plate'){const p=plateMine();p.cos[cat]=sel.id;stage.innerHTML=plateHtml(p);platePaint(stage,p);}
 else stage.innerHTML=`<span class="look-plate">${vsTitleHtmlOf(sel)}<b>${escHtml(ladderName())}</b></span>`;
 
 
 const bar=$('.look-bar');
-const pitch={crest:L('印在你的珠子上','玉に入る紋','Shown on your marble'),trail:L('珠子飛過的軌跡','玉が残す軌跡','Follows your marble'),seal:L('贏了蓋在結算上','勝つと結果に押される','Stamped when you win'),title:L('掛在名字前面','名前の前に付く','Shown before your name'),plate:L('對手和好友都看得到','対戦相手・番付・友達に見える','Seen by rivals, rankings and friends')};
+const pitch={crest:L('印在名札右下角','名札の右下に付く','Bottom right of your plate'),trail:L('珠子飛過的軌跡','玉が残す軌跡','Follows your marble'),title:L('掛在名字前面','名前の前に付く','Shown before your name'),plate:L('對手和好友都看得到','対戦相手・番付・友達に見える','Seen by rivals, rankings and friends')};
 const buyable=!owned&&sel.price!=null;
 bar.innerHTML=`<div class="look-name"><strong>${escHtml(L(sel.zh,sel.ja,sel.en))}</strong><span>${escHtml(cat==='title'?lookHow(sel)||pitch.title:owned||buyable?pitch[cat]:lookHow(sel))}</span></div>`;
 const btn=(html,cls,fn)=>{
@@ -18231,6 +18220,19 @@ b.setAttribute('aria-pressed',String(on));
 const tray=$('.look-tray');
 tray.className=`look-tray of-${cat}`;tray.innerHTML='';
 const aim=seasonAim();
+
+if(tab==='plate'){
+const sw=document.createElement('div');
+sw.className='look-swap';
+[['plate',L('款式','柄','Style')],['crest',L('花紋','紋','Crest')]].forEach(([k,txt])=>{
+const b=document.createElement('button');
+b.type='button';b.textContent=txt;b.className=k===cat?'on':'';
+b.setAttribute('aria-pressed',String(k===cat));
+b.addEventListener('click',()=>{lookCat=k;sfxWoodThud();renderVsShop();});
+sw.appendChild(b);
+});
+tray.appendChild(sw);
+}
 VS_COS[cat].concat(cat==='title'?save.vsCos.owned.filter(k=> /^title:z_/.test(k)).sort().reverse().map(k=>seasonTitle(k.slice(6))).filter(Boolean):[],
 cat==='title'&&aim&&!vsCosOwned('title',aim.id)?[aim]:[]).forEach(it=>{
 const own=vsCosOwned(cat,it.id),on=eq[0][cat]===it.id;
@@ -18249,9 +18251,8 @@ b.className=`look-cell${it.id===sel.id?' sel':''}${on?' on':''}${own?' own':''}`
 b.setAttribute('aria-label',L(it.zh,it.ja,it.en));
 const pic=document.createElement('span');
 pic.className='look-pic';
-if(cat==='crest')pic.appendChild(lookCanvas(cat,it.id,46,46,4));
+if(cat==='crest'&&it.id!=='none')pic.appendChild(lookCanvas(cat,it.id,46,46,4));
 else if(cat==='trail')pic.appendChild(lookCanvas(cat,it.id,52,38,5));
-else if(cat==='seal')pic.innerHTML=sealHtml(it);
 else if(cat==='plate')pic.innerHTML=`<i class="look-mei" style="background-image:url(${plateArt(it.id)})"></i>`;
 else pic.innerHTML=vsTitleHtmlOf(it)||`<em class="look-none">${escHtml(L(it.zh,it.ja,it.en))}</em>`;
 b.appendChild(pic);
@@ -20684,7 +20685,7 @@ function joyaTick(){
 if(!run||run.vs)return;
 const d=new Date();
 if(d.getMonth()!==11||d.getDate()!==31)return;
-const y=d.getFullYear(),e=eggs(),it=VS_COS.seal.find(x=>x.joya===y);
+const y=d.getFullYear(),e=eggs(),it=VS_COS.title.find(x=>x.joya===y);
 if(!it||(e.joya||[]).includes(y))return;
 if(!e.bell||e.bell.y!==y)e.bell={y,n:0};
 e.bell.n+=1;
@@ -20693,7 +20694,7 @@ e.joya=(e.joya||[]).concat(y);delete e.bell;
 persist();
 if(save.settings.sfx&&sfxScale()>0){try{playHit(getAudio(),'joya',BELL_JOYA,0.6*sfxScale());}catch(_){}}
 triggerHaptic([60,80,120]);
-walletToast(L(`落款「${it.zh}」到手`,`落款「${it.ja}」を獲得`,`New seal: ${it.en}`));
+walletToast(L(`頭銜「${it.zh}」到手`,`称号「${it.ja}」を獲得`,`New title: ${it.en}`));
 }
 
 function patronHubMount(hero){
@@ -23379,7 +23380,7 @@ ctx.strokeStyle=INK;
 ctx.lineWidth=2.5;
 ctx.fillRect(542,knobY-12,30,14);
 ctx.strokeRect(542,knobY-12,30,14);
-if(run.vs){if(run.vs.drops[1]>0){const m1=vsMarble(1);drawMarbleShowa(ctx,m1,557,knobY-14-m1.r,m1.r);drawVsOwnerRing(ctx,1,557,knobY-14-m1.r,m1.r);drawVsCrest(ctx,vsCos(1).crest,557,knobY-14-m1.r,m1.r);vsSoulOrbit(ctx,1,557,knobY-14-m1.r,m1.r);}}
+if(run.vs){if(run.vs.drops[1]>0){const m1=vsMarble(1);drawMarbleShowa(ctx,m1,557,knobY-14-m1.r,m1.r);drawVsOwnerRing(ctx,1,557,knobY-14-m1.r,m1.r);vsSoulOrbit(ctx,1,557,knobY-14-m1.r,m1.r);}}
 else if(run.dropsLeft>0){drawMarbleShowa(ctx,m,557,knobY-14-m.r,m.r);if(m.souls)soulOrbit(ctx,m.souls,557,knobY-14-m.r,m.r+6,5,performance.now() / 1000,true);}
 if(run.vs)drawVersusLeftLane(ctx,m);
 
@@ -23783,7 +23784,7 @@ ctx.stroke();
 }
 drawMarbleShowa(ctx,run.vs?versusMarbleSkin(m,b.owner||0):m,b.x,b.y,b.r,b.hasRecycle);
 if(!run.vs&&m.souls)soulOrbit(ctx,m.souls,b.x,b.y,b.r+6,5,performance.now() / 1000,true);
-if(run.vs){drawVsOwnerRing(ctx,b.owner||0,b.x,b.y,b.r);drawVsCrest(ctx,vsCos(b.owner||0).crest,b.x,b.y,b.r);vsSoulOrbit(ctx,b.owner||0,b.x,b.y,b.r);}
+if(run.vs){drawVsOwnerRing(ctx,b.owner||0,b.x,b.y,b.r);vsSoulOrbit(ctx,b.owner||0,b.x,b.y,b.r);}
 });
 if(run.vs)drawVsPowerBars(ctx);
 
