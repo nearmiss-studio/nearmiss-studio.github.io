@@ -7784,7 +7784,7 @@ hubKeepsakeBtn.textContent=kSets>0
 hubKeepsakeBtn.classList.toggle('has-set',kSets>0);
 }
 if(!tabUnlocked[activeTab])activeTab='stages';
-if(activeTab==='shop'&&!tabUnlocked[shopView]&&shopView!=='store')shopView='marbles';
+if(activeTab==='shop'&&!tabUnlocked[shopView]&&shopView!=='store'&&shopView!=='rake')shopView='marbles';
 
 const viewTab=activeTab==='shop'&&shopView!=='store'?shopView:activeTab;
 if(activeTab==='shop')markShopSeen(shopView);
@@ -8284,13 +8284,14 @@ sBar.className='sub-filter-bar codex-tabs shop-sub-bar';
 {id:'upgrades',label:L('齒輪改造','歯車改造','Upgrades')},
 {id:'marbles',label:L('彈珠收藏','玉','Marbles')},
 {id:'cosmetics',label:L('對戰外觀','対戦装飾','Looks')},
-{id:'store',label:walletOn()?L('御用金兌換','御用金両替','Koban'):L('金錠兌換','金塊両替','Ingots')}
+{id:'store',label:L('兌換','両替',walletOn()?'Koban':'Ingots')},
+{id:'rake',label:L('熊手','熊手','Rake'),dot:kumadeLate()}
 ].forEach(o=>{
 
-const locked=o.id!=='store'&&!tabUnlocked[o.id];
+const locked=o.id!=='store'&&o.id!=='rake'&&!tabUnlocked[o.id];
 const b=document.createElement('button');
-b.className=`sub-pill ${shopView===o.id?'active':''}${locked?' locked':''}`;
-b.innerHTML=`${uiIcon({upgrades:'gear',marbles:'marble',cosmetics:'fan',store:'ingot'}[o.id])}<span>${escHtml(o.label)}</span>${locked?`<small>${escHtml(featureWhere(o.id))}</small>`:''}`;
+b.className=`sub-pill ${shopView===o.id?'active':''}${locked?' locked':''}${o.dot?' has-dot':''}`;
+b.innerHTML=`${uiIcon({upgrades:'gear',marbles:'marble',cosmetics:'fan',store:'ingot',rake:'ingot'}[o.id])}<span>${escHtml(o.label)}</span>${locked?`<small>${escHtml(featureWhere(o.id))}</small>`:''}`;
 b.addEventListener('click',()=>{
 if(locked){sfxWoodThud();walletToast(L(`${featureWhere(o.id)}後開放`,`${featureWhere(o.id)}で開放`,`${featureWhere(o.id)} to unlock`));return;}
 if(shopView!==o.id){shopView=o.id;sfxWoodThud();renderHub();}
@@ -8308,6 +8309,8 @@ renderStoryTab();
 renderRankTab();
 }else if(viewTab==='shop'){
 renderShopTab();
+}else if(viewTab==='rake'){
+hubContent.appendChild(buildCharmLadder());
 }else if(viewTab==='cosmetics'){
 mountVsShop();
 }else if(viewTab==='marbles'){
@@ -9950,13 +9953,14 @@ ob.observe(el,{attributes:true,attributeFilter:['class']});
 };
 step();
 }
+const kumadeLate=()=>{const k=kumadeState();return spendLadder().some(t=>kumadeOwned(t)&&!k.seen.includes(t.spend));};
 const kumadeQuiet=()=>!kumadeBusy&&!run&&activeTab==='shop'&&!document.querySelector('.modal:not(.hidden)');
 
 function kumadeWatch(rake){
-const k=kumadeState(),late=()=>spendLadder().some(t=>kumadeOwned(t)&&!kumadeState().seen.includes(t.spend));
-if(!kumadeBusy&&late()){
+const k=kumadeState();
+if(!kumadeBusy&&kumadeLate()){
 const wait=setInterval(()=>{
-if(!rake.isConnected||!late()){clearInterval(wait);return;}
+if(!rake.isConnected||!kumadeLate()){clearInterval(wait);return;}
 if(kumadeQuiet()){clearInterval(wait);kumadeArrive();}
 },400);
 return;
@@ -11495,7 +11499,12 @@ L(`${U} 共 ${mTotal.toLocaleString()}・直購的 ${mTimes} 倍`,`${U} 計${mTo
 hubContent.appendChild(plans);
 hubContent.appendChild(buildPassCard());
 
-hubContent.appendChild(buildCharmLadder());
+if(kumadeLate()){
+const page=hubContent.lastElementChild,wait=setInterval(()=>{
+if(!page.isConnected||!kumadeLate()){clearInterval(wait);return;}
+if(kumadeQuiet()){clearInterval(wait);shopView='rake';renderHub();hubContent.scrollTop=0;}
+},400);
+}
 }
 
 
