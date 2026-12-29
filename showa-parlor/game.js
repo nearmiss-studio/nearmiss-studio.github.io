@@ -14869,7 +14869,69 @@ const q=fdEase(t,0.5,0.8),w=17;for(let i=0;i<4;i++){const x=i<3?14-q*10.5+i*21:6
 stamp(0.5);
 }
 }
-function playRelicCard(cv,btn,pk,lv,delay){
+
+
+function drawPartCard(c,k,word,t){
+const base=GIFT_PART_BASE[k]||k,solo=soloExtras(),eye=relicLv('daruma_eye'),X=44,Y=69,TOP=Y-21;
+const lit=(...at)=>at.some(a=>t>a&&t<a+0.18);
+const peg=(x,y,rr,on,kind=k)=>drawShowaPeg(c,kind,x,y,rr,THEMES[0],on?6:0,base==='split'||base==='fan'?t*5:0,false,1);
+const ball=(pts,hop=14,rr=7)=>{if(t>=pts[0][0]&&t<=pts[pts.length-1][0])fdBall(c,...fdPath(t,pts,hop),rr);};
+const say=(at,text,to=9,x=34,y=18,px=25,col)=>{
+if(t<at||t>=to)return;
+const q=Math.min(1,(t-at) / 0.13),z=1.3-0.3*q*q,room=Math.min(x,88-x)*2-4;
+c.font=canvasFont(900,px);const fit=Math.min(px,px*room / c.measureText(text).width);
+c.save();c.globalAlpha=Math.min(1,q*1.6);c.translate(x,y);c.scale(z,z);fdText(c,text,0,0,fit,col);c.restore();
+};
+const slots=labels=>labels.forEach((m,i)=>{
+c.fillStyle=i===2?'#a5332a':'#29211f';c.fillRect(1+i*17.4,70,16,17);
+c.fillStyle='#eae3d0';c.font=canvasFont(900,m.length>2?8:11);c.textAlign='center';c.textBaseline='middle';c.fillText(m,9+i*17.4,79);
+});
+const bounce=(at,words)=>{
+peg(X,Y,15,lit(...at));ball([[0,X,-8],[at[0],X,TOP]],0);
+ball([...at.map(a=>[a,X,TOP]),[at[at.length-1]+0.7,98,66]],8);
+words.forEach((w,i)=>say(at[i],w,i+1<at.length?at[i+1]:9));
+};
+const fill=(need,gap)=>{
+const at=Array.from({length:need},(_,i)=>0.4+i*gap),end=at[need-1];
+bounce(at,at.map((_,i)=>(i+1<need?`${i+1}/${need}`:word)));
+return end;
+};
+if(base==='gold')bounce([0.5,1.2],[word,word]);
+else if(base==='mult'){
+const a=k==='raiko'?1.9:drumShow(),f=v=>`×${v.toFixed(2).replace(/0$/,'')}`;
+peg(24,62,13,lit(0.5));peg(64,71,13,lit(1.1));
+ball([[0,24,-8],[0.5,24,43]],0);ball([[0.5,24,43],[1.1,62,52],[1.8,100,72]],8);
+say(0.5,f(a),1.1);say(1.1,f(solo?a+MUL_STEP:a));
+}else if(base==='split'){peg(X,65,15,lit(0.5));ball([[0,X,-8],[0.5,X,44]],0);ball([[0.5,X,44],[1.4,-10,80]],8);ball([[0.5,X,44],[1.4,98,80]],8);say(0.5,word);}
+else if(base==='piggy')fill(Math.max(1,eye>=2?1:eye?2:3),0.5);
+else if(base==='gong'){
+const need=eye>=2?2:eye?3:4,end=0.4+(need-1)*0.36;
+if(t<end+0.9)[15,73].forEach(x=>{fdBall(c,x,76,7);say(end+0.45,word,9,x,56,13);});
+fill(need,0.36);
+}else if(base==='magnet'){
+const q=Math.min(1,t / 0.7),gain=[8,28,55,90][relicLv('red_thread')];
+peg(X,Y,15,lit(0.7));if(t<0.7)fdBall(c,4+34*q*q*q,-6+56*q,7);
+ball([[0.7,38,50],[1.4,98,66]],6);say(0.7,`+$${gain}`);
+}else if(base==='recycle'){
+slots(['x0','x2','x5','x2','x1']);peg(30,48,11,lit(0.4));
+ball([[0,30,-8],[0.4,30,31],[1,9,68]],6);say(1,word,9,34,18,20);ball([[1.3,84,-8],[2.1,44,68]],4);
+}else if(base==='abacus')bounce([0.4,0.95,1.5],['+$4','+$8','+$12']);
+else if(base==='fan'){peg(18,68,15,lit(0.5));ball([[0,14,-8],[0.5,14,47],[1.1,14,-10]],0);say(0.5,word,9,56,34);}
+else if(base==='plank'){peg(X,56,15,false);ball([[0,30,-8],[0.5,34,38],[1.2,84,98]],0);say(0.5,word,9,64,34,20);}
+else if(base==='torii'){peg(X,58,17,lit(0.6));ball([[0,X,-8],[1.1,X,98]],0);say(0.6,word);}
+else if(base==='omikuji'){
+const safe=solo&&sameParts('omikuji')+(run.pegs.some(q=>q.type==='omikuji')?1:0)>1;
+bounce([0.4,1,1.6],[L('大吉 ×1.6','大吉 ×1.6','Great ×1.6'),L('吉 +$25','吉 +$25','Good +$25'),safe?L('吉 +$25','吉 +$25','Good +$25'):L('凶 ×0.7','凶 ×0.7','Bad ×0.7')]);
+}else if(base==='saisen'){
+slots(['x1','x2','x5','x2','x1']);peg(20,52,12,lit(0.4,0.95));
+ball([[0,20,-8],[0.4,20,34],[0.95,20,34],[1.6,44,68]],16);
+say(0.4,'$40',0.95,62,44,18,'#29211f');say(0.95,'$80',1.6,62,44,18,'#29211f');say(1.6,`+$${solo?Math.round(80*Math.max(1,5*POT_SHARE)):80}`,9,34,17);
+}else if(base==='dohyo'){
+slots(['x1','x2',t>1.1?'x10':'x5','x2','x1']);peg(20,53,12,lit(0.4));ball([[0,20,-8],[0.4,20,34],[1.1,44,68]],8);say(1.1,word);
+}else if(base==='lantern')bounce([0.4,0.95,1.5],['+$12','+$18','+$24']);
+else{peg(X,Y,15,lit(0.5));ball([[0,X,-8],[0.5,X,TOP],[1.2,98,62]],20);say(0.5,word);}
+}
+function playDraftCard(cv,btn,pk,demo,delay){
 if(stillMotion())return;
 const mine=run,t0=performance.now()+delay;
 let was='';
@@ -14883,7 +14945,7 @@ if(t<0){drawDraftArt(cv,pk);return;}
 const c=cv.getContext('2d'),k=cv.width / 88;
 c.setTransform(k,0,0,k,0,0);
 c.fillStyle='#eae3d0';c.fillRect(0,0,88,88);
-c.save();c.beginPath();c.rect(0,0,88,88);c.clip();drawRelicDemo(c,pk.relic.id,lv,t);c.restore();
+c.save();c.beginPath();c.rect(0,0,88,88);c.clip();demo(c,t);c.restore();
 };
 requestAnimationFrame(tick);
 }
@@ -14975,8 +15037,8 @@ btn.style.setProperty('--i',String(picks.indexOf(pk)));
 if(pk.taken)btn.classList.add('chosen');
 const cv=document.createElement('canvas');
 drawDraftArt(cv,pk);
-if(pk.kind==='relic'&&!pk.taken)playRelicCard(cv,btn,pk,Math.min(3,relicLv(pk.relic.id)+(pk.gold?2:1)),picks.indexOf(pk)*450);
-const[big,small]=draftFace(pk);
+const[big,small]=draftFace(pk),getLv=pk.kind==='relic'?Math.min(3,relicLv(pk.relic.id)+(pk.gold?2:1)):0;
+if(!pk.taken&&(pk.kind==='relic'||pk.kind==='part'))playDraftCard(cv,btn,pk,pk.kind==='relic'?(c,t)=>drawRelicDemo(c,pk.relic.id,getLv,t):(c,t)=>drawPartCard(c,pk.key,big,t),picks.indexOf(pk)*450);
 const up=pk.kind==='relic'?relicLv(pk.relic.id):0;
 const name=pk.kind==='part'?T(PARTS[pk.key],'name'):pk.kind==='relic'?T(pk.relic,'name'):pk.title;
 const tag=pk.kind==='part'?`${partIsNew(pk.key)?L('新 ','新 ','NEW '):''}${pk.amt>1?`×${pk.amt}`:''}`.trim():pk.kind==='relic'?(up||pk.gold?`Lv.${up+(pk.gold?2:1)}`:L('小物','縁起物','Relic')):'';
@@ -25427,7 +25489,7 @@ payBest,spawnLanding,landShown,landNote,
 startStage,stepPhysics,launchFromPlunger,STAGES,earnStage,earnPool,payLater,closeReward,repeatReward,SECRET_BILL,stageEntryFee,failRefund,stage0FarmReward,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
 coachPlaced,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,
 
-addSteamPins,RELICS,RELIC_UP_DESC,RELIC_NUM,drawRelicDemo,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,SECT_HELP,sectIntro,UPGRADES,UPG_DEMO,UPG_SAY,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,HOST_HI,GREET_CHAT,greetPeople,greetTips,greetPick,brokerOpen,brokerGoods,brokerBuy,brokerPrice,brokerBox,brokerHeld,openBroker,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn},storyFace,EVENT_ART,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,CENTER_STREAK,ONI_CENTER,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
+addSteamPins,RELICS,RELIC_UP_DESC,RELIC_NUM,drawRelicDemo,drawPartCard,DRAFT_FACE,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,SECT_HELP,sectIntro,UPGRADES,UPG_DEMO,UPG_SAY,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,HOST_HI,GREET_CHAT,greetPeople,greetTips,greetPick,brokerOpen,brokerGoods,brokerBuy,brokerPrice,brokerBox,brokerHeld,openBroker,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn},storyFace,EVENT_ART,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,CENTER_STREAK,ONI_CENTER,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
 AD_TV,adTvReward,adTvLeft,adTvGrant,STAGE_ENTRY_FEES,
 getWeekConfig,weekInfo,weekState,WEEK_RULES,WEEK_FIT,WEEK_REWARDS,WEEK_UPS,WEEK_WAVES,WEEK_BILLS,dailyBills,getDailyConfig,dayPct,dayBestPct,dayX,DAY_DRAFTS,DAY_BALLS,finishRun,checkWaveAdvance,PASS,
 MARBLES,GIFT_MARBLES,MARBLE_LV_MAX,MARBLE_LV_BONUS,marbleLv,marbleUpCost,tunedMarble,SOULS,SOUL_SLOTS,SOUL_USES,marbleUses,soulOwned,soulFit,soulToggle,souledMarble,vsMySouls,vsSoulSanitize,vsMarble
