@@ -3115,7 +3115,7 @@ desc:v=>[`每波第 ${v} 個撞到的零件，當場 +1 星（最高 ★3）`,`�
 bulwark:{zh:'鐵壁柵',ja:'鉄壁柵',en:'Iron Bulwark',val:2,spend:4400,
 tip:['手氣差的珠不會白白浪費，帳單緊的關卡最有感。','外れ玉が無駄にならず、請求の厳しい台で頼れる。','Bad drops are not wasted; shines on tight bills.'],
 desc:v=>[`每波有 ${v} 次，珠落入最低倍或封鎖袋時免費彈回重射`,`各波 ${v} 回、最低倍率・封鎖袋に落ちた玉を無料で再発射`,`${v} times per wave, a ball in the worst or locked pocket relaunches free`]},
-rake:{zh:'金運熊手',ja:'金運熊手',en:'Golden Rake',val:{mult:1.6,cash:100},spend:8000,
+rake:{zh:'大入袋',ja:'大入袋',en:'Full-House Bag',val:{mult:1.6,cash:100},spend:8000,
 tip:['瞄準中央大當的打法，一進袋就翻一截。','中央の大当りを狙う人ほど強い。','Aim for the center jackpot and cash in.'],
 desc:v=>[`落入中央大當袋時進帳 x${v.mult}，再加 $${v.cash}`,`中央の大当り袋で収入 x${v.mult}、さらに +$${v.cash}`,`Center jackpot pays x${v.mult}, plus $${v.cash}`]}
 };
@@ -5887,8 +5887,7 @@ q.f(q.e(50,19,13),CA.R,CA.Rd);q.n(q.e(45,14,3.6,2.4,-0.6),CA.W);q.l('M26 30Q24 1
 [14,32,50,68,86].forEach(x=>q.f(`M${x-7} 50L${x} 36L${x+7} 50V95H${x-7}Z`,CA.S,CA.Sd,3.8,3));q.f(q.b(4,56,92,10,3),CA.G,CA.Gd,3.8,3);q.f(q.b(4,78,92,10,3),CA.G,CA.Gd,3.8,3);
 },
 rake(q){
-q.r('M50 48V96',CA.N,6);[-34,-20.5,-7,7,20.5,34].forEach(x=>q.r(`M${50+x*0.32} 58L${50+x} 20Q${50+x} 8 ${50+x*0.8} 8`,CA.G,4.4,6));
-q.f('M14 44Q50 24 86 44L80 58Q50 44 20 58Z',CA.R,CA.Rd,3.8,3);q.koban(26,50,18,-0.4);q.koban(74,50,18,0.4);q.f(q.e(50,48,16.5),CA.W,CA.Wd,3.8,3);q.t('福',50,48,22,CA.Rd);q.r('M44 68L36 84M56 68L64 84',CA.R,4,5);
+q.f('M22 8H78V94H22Z',CA.R,CA.Rd,3.8,3);q.f('M32 34H68V86H32Z',CA.W,CA.Wd,3,2);q.r('M23 9L50 27L77 9',CA.N,3);q.t('大',50,49,24,CA.Rd);q.t('入',50,72,24,CA.Rd);
 }
 };
 const charmCv={};
@@ -8552,7 +8551,7 @@ const mcOwn=mainCharmsOwned().concat(regionCharmsOwned()),found=save.discoveredR
 const items=bookKind==='charm'
 ?Object.keys(MAIN_CHARMS).concat(Object.keys(REGION_CHARMS)).map(id=>{
 const ch=charmDef(id),own=mcOwn.includes(id);
-const how=REGION_CHARMS[id]?L(`${regionShort(ch.ch)} 3 關都「極」`,`${regionShort(ch.ch)}3台とも「極」`,`All 3 in ${regionShort(ch.ch)} at x4`):L('商店累計好禮','ショップ累計特典','Shop milestone gift');
+const how=REGION_CHARMS[id]?L(`${regionShort(ch.ch)} 3 關都「極」`,`${regionShort(ch.ch)}3台とも「極」`,`All 3 in ${regionShort(ch.ch)} at x4`):L('商店的酉市熊手','ショップの熊手','Lucky Rake in the shop');
 return{id,own,name:L(ch.zh,ch.ja,ch.en),say:L(...ch.desc(ch.val)),how:own?'':how};
 })
 :RELICS.slice().sort((x,y)=>found.includes(y.id)-found.includes(x.id)).map(rel=>{
@@ -9791,10 +9790,6 @@ const SPEND_REWARDS=[
 {spend:5000,gpart:'raiko'},{spend:6000,ingot:9000},
 {spend:9000,gmarble:'goyo'}
 ];
-const SPEND_KIND={
-charm:['對戰御守','対戦御守','VS Charm'],mcharm:['主線御守','ステージ御守','Stage Charm'],ingot:['御用金','御用金','Koban'],
-gmarble:['限定彈珠','限定玉','Gift Marble'],gpart:['限定零件','限定パーツ','Gift Part']
-};
 
 function spendLadder(){
 const tiers=Object.keys(VS_CHARMS).map(id=>({spend:VS_CHARMS[id].spend,charm:id}))
@@ -9805,15 +9800,14 @@ function giftPartsOwned(){if(!Array.isArray(save.giftParts))save.giftParts=[];re
 
 function spendRewardInfo(t){
 const blank=cv=>{const c=cv.getContext('2d');const s=cv.width / 48;c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,48,48);return c;};
-const only='';
 if(t.charm){
 const ch=VS_CHARMS[t.charm];
-return{kind:'charm',name:L(ch.zh,ch.ja,ch.en),draw:cv=>drawCharmBadge(cv,t.charm),lines:[`<b>${escHtml(L(...ch.desc(ch.val)))}</b>`,escHtml(L(...ch.tip))]};
+return{kind:'charm',name:L(ch.zh,ch.ja,ch.en),draw:cv=>drawCharmBadge(cv,t.charm),lines:[`<b>${escHtml(L(...ch.desc(ch.val)))}</b>`,escHtml(L(...ch.tip)),L('只在對戰生效，自動帶上','対戦だけで有効。自動で装備。','Versus only. Equipped automatically.')]};
 }
 if(t.mcharm){
 const ch=MAIN_CHARMS[t.mcharm];
 return{kind:'mcharm',name:L(ch.zh,ch.ja,ch.en),draw:cv=>drawCharmBadge(cv,t.mcharm),lines:[`<b>${escHtml(L(...ch.desc(ch.val)))}</b>`,escHtml(L(...ch.tip)),
-L('只在主線闖關生效，自動帶上','入手後、ステージ挑戦で毎回自動装備。対戦・無限・日替わりでは使えません。','Auto-equipped in every stage run. Not used in Versus, Endless or Daily.'),only]};
+L('只在主線闖關生效，自動帶上','入手後、ステージ挑戦で毎回自動装備。対戦・無限・日替わりでは使えません。','Auto-equipped in every stage run. Not used in Versus, Endless or Daily.')]};
 }
 if(t.ingot){
 const icon=t.ingot>=6000?'ingot3':t.ingot>=1200?'ingot2':'ingot';
@@ -9825,56 +9819,63 @@ if(t.gpart){
 const pt=PARTS[t.gpart];
 return{
 kind:'gpart',name:L(pt.name,pt.nameJa,pt.nameEn),draw:cv=>drawShowaPeg(blank(cv),t.gpart,24,24,15,THEMES[0],0,0.3,false,1),
-lines:[`<b>${escHtml(pt.short)}</b>　${escHtml(L(pt.desc,pt.descJa,pt.descEn))}`,L(`開局多帶 1 個；單機不再出${PARTS[GIFT_PART_BASE[t.gpart]].name}，全換成它`,'入手後、ステージ・無限・日替わり・対戦の開始時に1個持ち込み。','Once owned, you start every run and every versus match with one.'),only]
+lines:[`<b>${escHtml(pt.short)}</b>　${escHtml(L(pt.desc,pt.descJa,pt.descEn))}`,L(`開局多帶 1 個；單機不再出${PARTS[GIFT_PART_BASE[t.gpart]].name}，全換成它`,'入手後、ステージ・無限・日替わり・対戦の開始時に1個持ち込み。','Once owned, you start every run and every versus match with one.')]
 };
 }
 const m=GIFT_MARBLES.find(x=>x.id===t.gmarble);
 return{
 kind:'gmarble',name:L(m.name,m.nameJa,m.nameEn),draw:cv=>drawMarbleShowa(blank(cv),m,24,24,15),
-lines:[`${marbleHook(m)}<details class="marble-more"><summary>${L('詳細數值','詳しい数値','Details')}</summary>${marbleTips(m)}</details>`,L('到彈珠分頁換上。所有模式都能用','玉タブで装備。ステージ・無限・日替わりで使用、対戦でも選べます。','Equip it in the Marbles tab for stage, endless and daily runs; also selectable in Versus.'),only]
+lines:[`${marbleHook(m)}<details class="marble-more"><summary>${L('詳細數值','詳しい数値','Details')}</summary>${marbleTips(m)}</details>`,L('到彈珠分頁換上。所有模式都能用','玉タブで装備。ステージ・無限・日替わりで使用、対戦でも選べます。','Equip it in the Marbles tab for stage, endless and daily runs; also selectable in Versus.')]
 };
 }
-function buildCharmLadder(){
-const st=vsCharmState();
-const testMode=walletTest();
-const spent=Math.max(0,Number(walletOn()?walletState().spend:save.spendTotal)||0);
-const tiers=spendLadder();
-const owns=t=>t.charm?st.unlocked.includes(t.charm)
+
+
+const KUMADE_SLOT={0:[166,376,56],30:[30,434,44],60:[66,460,44],150:[116,366,58],200:[217,372,56],300:[102,482,44],450:[270,364,64],600:[341,238,50],800:[256,482,44],1000:[60,206,58],1300:[292,460,44],1600:[240,164,58],2000:[182,164,54],2500:[300,190,76],3600:[122,176,78],4400:[56,332,80],5000:[84,258,68],6000:[330,434,46],8000:[292,278,92],9000:[328,336,62],10000:[186,260,146]};
+const KUMADE_IDS=['koban','wide','toll','free','spare','bell','chest','banner','pouch','hammer','bulwark','rake','senryo','raiko','kinshachi','goyo'];
+const kumadeId=t=>t.charm||t.mcharm||t.gpart||t.gmarble||'koban';
+let kumadeGoods=null,kumadeBusy=false;
+function kumadePaint(cv,t,own){
+if(!kumadeGoods){kumadeGoods=new Image();kumadeGoods.src='./kumade_goods.webp';}
+const draw=()=>{
+const c=cv.getContext('2d'),i=KUMADE_IDS.indexOf(kumadeId(t)),w=cv.width,h=cv.height;
+c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+c.drawImage(kumadeGoods,i%4*384,Math.floor(i / 4)*384,384,384,0,0,w,h);
+if(own)return;
+c.globalCompositeOperation='source-atop';c.globalAlpha=0.93;c.fillStyle='#b8955a';c.fillRect(0,0,w,h);
+c.globalAlpha=1;c.globalCompositeOperation='source-over';
+};
+if(kumadeGoods.complete&&kumadeGoods.naturalWidth)draw();else kumadeGoods.addEventListener('load',draw,{once:true});
+}
+const kumadeSpent=()=>Math.max(0,Number(walletOn()?walletState().spend:save.spendTotal)||0);
+function kumadeOwned(t){
+return t.charm?vsCharmState().unlocked.includes(t.charm)
 :t.gmarble?save.unlockedMarbles.includes(t.gmarble)
 :t.gpart?giftPartsOwned().includes(t.gpart)
 :t.mcharm?mainCharmsOwned().includes(t.mcharm)
-:spent>=t.spend;
-const next=tiers.find(t=>!owns(t));
-const money=n=>`NT$${n.toLocaleString()}`;
-const at=t=>t.spend?money(t.spend):L('支持包','応援用','Support');
-const card=document.createElement('div');
-card.className='charm-pouch charm-ladder full-span-card';
-card.style.setProperty('--wood-back',`url(${woodTexture('back')})`);
-card.innerHTML=`<div class="charm-pouch-head"><strong>${L('累計好禮','累計特典','Milestone Gifts')}</strong><span>${L(`累計 ${money(spent)}`,`累計 ${money(spent)}`,`Total ${money(spent)}`)}</span></div>
-      <div class="spend-road"></div>`;
-const road=card.querySelector('.spend-road');
-let nextCell=null;
-tiers.forEach(t=>{
-const own=owns(t);
-const info=spendRewardInfo(t);
-const gift=!!(t.gmarble||t.gpart||t.mcharm);
-const cell=document.createElement('button');
-cell.type='button';
-cell.className=`spend-cell${t.charm?' charm':''}${gift?' gift':''} ${own?'on':t===next?'next':'locked'}`;
-const cv=document.createElement('canvas');
-cv.width=cv.height=96;
-info.draw(cv);
-cell.appendChild(cv);
-const meta=document.createElement('span');
-meta.className='spend-cell-meta';
-meta.innerHTML=`<i>${escHtml(L(...SPEND_KIND[info.kind]))}</i><b>${escHtml(info.name)}</b><small>${escHtml(own?L('已拿到','入手済み','Owned'):at(t))}</small>`;
-cell.appendChild(meta);
-const title=t.charm?info.name:`${L(...SPEND_KIND[info.kind])}・${info.name}`;
+:kumadeSpent()>=t.spend;
+}
 
-const tryBtn=!gift||!testMode?[]:[{
-label:own?L('試玩期間：收回','試用をやめる','Stop trial'):L('試玩期間：先拿來試用','試遊期間：試用する','Test period: try it'),cls:own?'secondary':'primary',
+function kumadeState(){
+const who=walletOn()?String(walletState().code||''):'',got=spendLadder().filter(kumadeOwned).map(t=>t.spend);
+let k=save.kumade;
+if(!k||!Array.isArray(k.seen)||k.who!==who)k=save.kumade={who,seen:got,intro:!!(k&&k.intro)};
+k.seen=k.seen.filter(n=>got.includes(n));
+return k;
+}
+const kumadeNt=n=>`NT$${n.toLocaleString()}`;
+const kumadeName=t=>t.ingot?(walletOn()?L('御用金 ','御用金 ','Koban '):L('金錠 ','金塊 ','Ingots '))+t.ingot.toLocaleString():spendRewardInfo(t).name;
+const kumadeNeed=t=>t.spend
+?L(`還差 ${kumadeNt(Math.max(0,t.spend-kumadeSpent()))}`,`あと ${kumadeNt(Math.max(0,t.spend-kumadeSpent()))}`,`${kumadeNt(Math.max(0,t.spend-kumadeSpent()))} to go`)
+:L('買支持包附贈','応援パックに付属','Comes with the Support Pack');
+
+function kumadeLook(t){
+const own=kumadeOwned(t),gift=!!(t.gmarble||t.gpart||t.mcharm);
+
+const buttons=!gift||!walletTest()?[]:[{
+label:own?L('收回試用','試用をやめる','Stop trial'):L('先拿來試用','試用する','Try it'),cls:own?'secondary':'primary',
 onClick:()=>{
-if(walletOn()){walletDo('sp_test_toggle',{p_item:t.gmarble?`marble:${t.gmarble}`:t.mcharm?`relic:${t.mcharm}`:`gpart:${t.gpart}`},()=>{sfxChinJara();renderHub();});return;}
+const done=()=>{const k=kumadeState();if(!own&&!k.seen.includes(t.spend))k.seen.push(t.spend);persist();sfxChinJara();renderHub();};
+if(walletOn()){walletDo('sp_test_toggle',{p_item:t.gmarble?`marble:${t.gmarble}`:t.mcharm?`relic:${t.mcharm}`:`gpart:${t.gpart}`},done);return;}
 if(t.gmarble){
 if(own){save.unlockedMarbles=save.unlockedMarbles.filter(x=>x!==t.gmarble);if(save.equippedMarble===t.gmarble)save.equippedMarble='brass';}
 else{save.unlockedMarbles.push(t.gmarble);save.equippedMarble=t.gmarble;}
@@ -9885,24 +9886,118 @@ if(own)save.mainCharms=mc.filter(x=>x!==t.mcharm);else mc.push(t.mcharm);
 const gp=giftPartsOwned();
 if(own)save.giftParts=gp.filter(x=>x!==t.gpart);else gp.push(t.gpart);
 }
-persist();sfxChinJara();renderHub();
+done();
 }
 }];
-cell.addEventListener('click',()=>openModeSheet({
-draw:info.draw,title,badge:own?L('已拿到','入手済み','Owned'):at(t),jade:own,
-sheet:()=>({
-info:info.lines.filter(Boolean).concat(own?[]:[`<span class="ms-note">${escHtml(t.spend
-?L(`累計儲值滿 ${money(t.spend)} 自動送。`,`累計 ${money(t.spend)} で進呈。`,`Granted at ${money(t.spend)} total top-up.`)
-:L('支持包附贈。','応援パックに付属。','Comes with the Support Pack.'))}</span>`]),
-buttons:tryBtn
-})
-}));
-road.appendChild(cell);
-if(t===next)nextCell=cell;
-});
+openModeSheet({draw:cv=>kumadePaint(cv,t,true),title:kumadeName(t),badge:own?L('已綁上','付いています','Tied on'):kumadeNeed(t),jade:own,sheet:()=>({info:spendRewardInfo(t).lines.filter(Boolean),buttons})});
+}
 
-if(nextCell)requestAnimationFrame(()=>{road.scrollLeft=Math.max(0,nextCell.offsetLeft-road.offsetLeft-8);});
-return card;
+function kumadeIntro(){
+const old=document.getElementById('kumadeIntro');if(old)old.remove();
+const k=kumadeState();if(!k.intro){k.intro=true;persist();}
+const say=[L('十一月的酉日，淺草有夜市，<br>大家叫它「酉市」。','十一月の酉の日、<br>浅草に立つのが「酉の市」。','In November, Asakusa holds<br>a night fair: Tori-no-Ichi.'),
+L('熊手能把錢掃進店裡，<br>開店的人都來買。','商売人は熊手を買い、<br>福とお金をかき込む。','Shopkeepers buy a rake there<br>to rake in money and luck.'),
+L('累計儲值每到一檔，<br>攤主就多綁一件送你。','チャージ累計が届くたび、<br>縁起物がひとつ増える。','Each top-up total you reach<br>ties one more gift on yours.')];
+const w=document.createElement('div');
+w.id='kumadeIntro';w.className='modal show-modal kumade-intro';
+w.setAttribute('role','dialog');w.setAttribute('aria-label',L('酉市熊手','酉の市の熊手','Lucky Rake'));
+w.innerHTML=`<div>${say.map((x,i)=>`<i style="background-position:0 ${i*50}%"></i><p>${x}</p>`).join('')}<button type="button" data-esc>${L('知道了','わかった','Got it')}</button></div>`;
+w.addEventListener('click',e=>{if(e.target===w||e.target.closest('button')){sfxWoodThud();w.remove();}});
+vsModal.parentNode.appendChild(w);
+}
+
+function kumadeArrive(){
+const k=kumadeState(),fresh=spendLadder().filter(t=>kumadeOwned(t)&&!k.seen.includes(t.spend));
+if(!fresh.length)return;
+const gold=fresh.filter(t=>t.ingot),queue=fresh.filter(t=>!t.ingot).map(t=>[t]);
+if(gold.length)queue.unshift(gold);
+kumadeBusy=true;
+const mark=list=>{const s=kumadeState();list.forEach(t=>{if(!s.seen.includes(t.spend))s.seen.push(t.spend);});persist();};
+const center=()=>{const r=hubContent.querySelector('.kumade-rake');if(r)r.scrollIntoView({block:'center'});};
+const finish=()=>{mark(fresh);kumadeBusy=false;renderHub();requestAnimationFrame(center);};
+const tie=(group,done)=>{
+const from=modeSheetEl.querySelector('.ms-top canvas').getBoundingClientRect();
+mark(group);sfxWoodThud();renderHub();center();
+group.forEach(t=>{
+const b=hubContent.querySelector(`.kumade-it[data-spend="${t.spend}"]`);if(!b)return;
+const to=b.getBoundingClientRect(),f=document.createElement('canvas');
+f.width=f.height=288;kumadePaint(f,t,true);f.className='kumade-fly';b.classList.add('hide');
+
+const sw=from.width||96,sx=from.width?from.left+sw / 2:innerWidth / 2,sy=from.width?from.top+sw / 2:innerHeight / 2;
+f.style.cssText=`left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px;transform:translate(${sx-to.left-to.width / 2}px,${sy-to.top-to.height / 2}px) scale(${sw / to.width})`;
+document.body.appendChild(f);void f.offsetWidth;f.style.transform='none';
+setTimeout(()=>{f.remove();b.classList.remove('hide');b.classList.add('tied');},430);
+});
+setTimeout(sfxChinJara,430);setTimeout(done,950);
+};
+const step=()=>{
+const g=queue.shift();if(!g){finish();return;}
+const t=g[0],sum=g.reduce((n,x)=>n+(x.ingot||0),0);
+let picked=false;
+const go=(list,next)=>{picked=true;tie(list,next);};
+const buttons=[{label:L('綁上去','結ぶ','Tie it on'),cls:'primary',onClick:()=>go(g,step)}];
+if(queue.length>=3)buttons.push({label:L(`剩下 ${queue.length} 件一起綁`,`残り${queue.length}つもまとめて`,`Tie the other ${queue.length} too`),cls:'secondary',onClick:()=>go(g.concat(...queue.splice(0)),step)});
+openModeSheet({draw:cv=>kumadePaint(cv,t,true),title:sum?kumadeName({ingot:sum}):kumadeName(t),
+sheet:()=>({noBack:true,info:[sum?L('已經加進去了','加算しました','Already added'):spendRewardInfo(t).lines[0]],buttons})});
+
+const el=modeSheetEl,ob=new MutationObserver(()=>{
+if(!el.classList.contains('hidden'))return;
+ob.disconnect();setTimeout(()=>{if(!picked)finish();},0);
+});
+ob.observe(el,{attributes:true,attributeFilter:['class']});
+};
+step();
+}
+const kumadeQuiet=()=>!kumadeBusy&&!run&&activeTab==='shop'&&!document.querySelector('.modal:not(.hidden)');
+
+function kumadeWatch(rake){
+const k=kumadeState(),late=()=>spendLadder().some(t=>kumadeOwned(t)&&!kumadeState().seen.includes(t.spend));
+if(!kumadeBusy&&late()){
+const wait=setInterval(()=>{
+if(!rake.isConnected||!late()){clearInterval(wait);return;}
+if(kumadeQuiet()){clearInterval(wait);kumadeArrive();}
+},400);
+return;
+}
+if(k.intro||kumadeBusy)return;
+const ob=new IntersectionObserver(list=>{
+if(kumadeState().intro||!rake.isConnected){ob.disconnect();return;}
+if(list.some(x=>x.isIntersecting)&&kumadeQuiet()){ob.disconnect();kumadeIntro();}
+},{threshold:[0.5,0.7,0.9]});
+ob.observe(rake);
+}
+function buildCharmLadder(){
+const seen=kumadeState().seen,tiers=spendLadder(),has=t=>kumadeOwned(t)&&seen.includes(t.spend);
+const next=tiers.find(t=>t.spend&&!kumadeOwned(t))||tiers.find(t=>!kumadeOwned(t));
+const el=document.createElement('div');
+el.className='kumade full-span-card';
+el.innerHTML=`<div class="kumade-head"><strong>${L('酉市熊手','酉の市の熊手','Lucky Rake')}</strong><button type="button" class="kumade-q" aria-label="${L('酉市是什麼','酉の市とは','What is this?')}">?</button><span>${L('累計','累計','Total')} ${kumadeNt(kumadeSpent())}</span></div><div class="kumade-rake"></div>`;
+const rake=el.querySelector('.kumade-rake');
+tiers.forEach(t=>{
+const[x,y,size]=KUMADE_SLOT[t.spend],own=has(t),b=document.createElement('button'),cv=document.createElement('canvas');
+b.type='button';
+b.className=`kumade-it${own?' on':t===next?' next':''}`;
+b.dataset.spend=t.spend;
+b.style.cssText=`left:${x / 3.6}%;top:${y / 5.92}%;width:${size / 3.6}%`;
+cv.width=cv.height=Math.round(size*3);kumadePaint(cv,t,own);
+b.appendChild(cv);
+b.setAttribute('aria-label',`${kumadeName(t)}・${own?L('已綁上','付いています','Tied on'):kumadeNeed(t)}`);
+if(!own)b.insertAdjacentHTML('beforeend',`<small>${t.spend?t.spend.toLocaleString():L('支持包','応援','Pack')}</small>`);
+b.addEventListener('click',()=>{sfxWoodThud();kumadeLook(t);});
+rake.appendChild(b);
+});
+const tag=document.createElement('button');
+tag.type='button';tag.className='kumade-tag';
+const left=next&&next.spend?kumadeNt(Math.max(0,next.spend-kumadeSpent())):'';
+tag.innerHTML=!next?L('綁滿了','満願','All tied on')
+:!next.spend?L(`只差支持包的<br>${kumadeName(next)}`,`あとは応援パックの<br>${kumadeName(next)}`,`Only the Support Pack's<br>${kumadeName(next)} left`)
+:!kumadeSpent()?L('常來光顧<br>攤主就多綁一件','ひいきにすると<br>縁起物がひとつ増える','Every visit,<br>one more charm')
+:L(`再 <b>${left}</b><br>綁上${kumadeName(next)}`,`あと <b>${left}</b><br>${kumadeName(next)}`,`<b>${left}</b> more<br>${kumadeName(next)}`);
+if(next)tag.addEventListener('click',()=>{sfxWoodThud();kumadeLook(next);});else tag.disabled=true;
+rake.appendChild(tag);
+el.querySelector('.kumade-q').addEventListener('click',()=>{sfxWoodThud();kumadeIntro();});
+kumadeWatch(rake);
+return el;
 }
 
 
@@ -9966,6 +10061,7 @@ save.giftParts=has('gpart:').filter(id=>GIFT_PART_BASE[id]);
 const giftIds=GIFT_MARBLES.map(m=>m.id),gm=has('marble:').filter(id=>giftIds.includes(id));
 save.unlockedMarbles=save.unlockedMarbles.filter(id=>!giftIds.includes(id)).concat(gm);
 if(giftIds.includes(save.equippedMarble)&&!gm.includes(save.equippedMarble))save.equippedMarble='brass';
+kumadeState();
 
 const ps=passState();
 if(w.season===ps.season){
@@ -10734,7 +10830,7 @@ btn.className+=' worn';btn.textContent=L('使用中','使用中','In use');btn.d
 btn.textContent=L('換上','使う','Use');
 btn.addEventListener('click',()=>{save.equippedMarble=m.id;persist();sfxWoodThud();renderHub();});
 }else if(m.gift){
-btn.className+=' ghost';btn.textContent=L('累計好禮送','累計特典','Gift only');btn.disabled=true;
+btn.className+=' ghost';btn.textContent=L('熊手附贈','熊手の特典','Rake gift');btn.disabled=true;
 }else{
 btn.innerHTML=`${L('買','購入','Buy')}<span class="cost"><i class="pu ingot"></i>${m.price.toLocaleString()}</span>`;
 btn.disabled=save.gems<m.price;
@@ -10777,7 +10873,7 @@ b.type='button';
 b.className=`mbox-cell${owned?' owned':''}${m.id===marbleSel?' sel':''}`;
 const tag=eq?`<em class="use">${L('使用中','使用中','In use')}</em>`
 :owned?(lv?`<em class="lv">${'<i></i>'.repeat(lv)}</em>`:'')
-:m.gift?`<em>${L('好禮','特典','Gift')}</em>`
+:m.gift?`<em>${L('熊手','熊手','Rake')}</em>`
 :`<em class="${save.gems>=m.price?'can':''}"><i class="pu ingot"></i>${m.price.toLocaleString()}</em>`;
 b.innerHTML=`<span class="mbox-well"><canvas width="198" height="198"></canvas>${tag}</span><b>${escHtml(T(m,'name'))}</b>`;
 drawMarbleShowa(b.querySelector('canvas').getContext('2d'),m,99,99,78);
@@ -25145,7 +25241,7 @@ vsMakeBot,
 vsBotThink,
 VS_BOT_LEVELS,CHAIRS_ID,CHAIRS_STAGE,CHAIRS_STORY,DUELS,DUEL_STAGES,GUESTS,guestRoll,guestLevel,guestPrize,guestSt,startGuest,duelOpen,duelWon,duelStage,duelLines,duelOver,startDuel,duelOfBot,chairsLines,startChairs,chairsGear,fillFullSave,
 REGION_CHARMS,REGION_CHARM_MAX,regionCharmsOwned,regionCharmsOn,regionCharmToggle,
-VS_CHARMS,VS_CHARM_MAX,vsCharmToggle,vsMyCharmIds,MAIN_CHARMS,mainCharmVal,spendLadder,spendRewardInfo,
+VS_CHARMS,VS_CHARM_MAX,vsCharmToggle,vsMyCharmIds,MAIN_CHARMS,mainCharmVal,spendLadder,spendRewardInfo,KUMADE_SLOT,KUMADE_IDS,kumadeId,kumadeOwned,kumadeState,buildCharmLadder,
 
 vsSimStep(){vsSimStep();if(run){run.particles.length=0;run.popups.length=0;run.rings.length=0;run.coins.length=0;run.pillars.length=0;}},
 VS_FIXED_DT,
