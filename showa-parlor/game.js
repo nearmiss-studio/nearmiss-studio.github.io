@@ -12185,7 +12185,7 @@ return run.stage.boss||null;
 
 
 const RUN_KEY=`${SAVE_KEY}_run`,RUN_SNAP_V=1;
-const RUN_SKIP=new Set(['stage','theme','week','simRng','lesson','boardEv','offer','balls','particles','coins','pillars','lands','rings','popups','chainShow','landSums','bestShow','near','moveLes']);
+const RUN_SKIP=new Set(['stage','theme','week','simRng','lesson','boardEv','offer','balls','particles','coins','pillars','lands','rings','popups','chainShow','landSums','bestShow','near','moveLes','relicFx']);
 let draftResume=null;
 function runSnapSig(body){
 let h=2166136261;
@@ -12404,6 +12404,8 @@ lands:[],
 waveHold:0,
 rings:[],
 popups:[],
+relicFx:[],
+relicN:{},
 shake:0,
 hitStop:0,
 slowMoTimer:0,
@@ -14039,7 +14041,11 @@ chip.innerHTML=`${charmImg(rid)}${lv>=2?lv:''}`;
 const up=RELIC_UP_DESC[rid]&&RELIC_UP_DESC[rid][lv-1];
 const say=lv>=2&&up?L(up[0],up[1],up[2]):T(rel,'desc');
 chip.title=`${T(rel,'name')} Lv.${lv}: ${say}`;
-chip.addEventListener('click',()=>showPerkTip(charmImg(rid),`${T(rel,'name')}${lv>=2?` ${'★'.repeat(lv)}`:''}`,say,chip));
+chip.dataset.relic=rid;
+chip.addEventListener('click',()=>{
+const n=(run&&run.relicN&&run.relicN[rid])||0;
+showPerkTip(charmImg(rid),`${T(rel,'name')}${lv>=2?` ${'★'.repeat(lv)}`:''}`,say+(n?L(`\n這局發動 ${n} 次`,`\nこの回 ${n}回発動`,`\nTriggered ${n}× this run`):''),chip);
+});
 relicStrip.appendChild(chip);
 });
 if(run.basicBonus>0){
@@ -14367,6 +14373,49 @@ for(let k=0;k<6&&pp.y>110&&pp.y<H-240&&run.popups.some(q=>!q.hold&&Math.abs(q.x-
 pp.y0=pp.y;
 run.popups.push(pp);
 }
+
+
+const RELIC_FX=0.95,RELIC_FX_MAX=3;
+function relicFire(id,x,y,text){
+if(!run||run.vs)return;
+const n=run.relicN||(run.relicN={});
+n[id]=(n[id]||0)+1;
+if(globalThis.__SHOWA_HEADLESS)return;
+relicHop(id);
+if(!text)return;
+const fx=run.relicFx||(run.relicFx=[]),old=fx.findIndex(f=>f.id===id);
+if(old>=0)fx.splice(old,1);
+if(fx.length>=RELIC_FX_MAX)fx.shift();
+const f={id,text,t:0,x:Math.max(48,Math.min(CHUTE_X-92,x)),y:Math.max(130,y)};
+for(let k=0;k<4&&fx.some(o=>Math.abs(o.x-f.x)<124&&Math.abs(o.y-f.y)<46);k++)f.y-=48;
+fx.push(f);
+sfxWoodThud();triggerHaptic(10);
+}
+const relicHopAt={};
+function relicHop(id){
+const now=performance.now();
+if(now-(relicHopAt[id]||0)<260||stillMotion())return;
+relicHopAt[id]=now;
+const chip=relicStrip.querySelector(`[data-relic="${id}"]`),el=chip&&chip.style.display==='none'?relicStrip.querySelector('.relic-more'):chip;
+if(el&&el.animate)el.animate([{transform:'none'},{transform:'translateY(3px) scale(1.5) rotate(-9deg)',offset:0.3},{transform:'scale(1.12) rotate(4deg)',offset:0.65},{transform:'none'}],{duration:380,easing:'ease-out'});
+}
+function drawRelicFx(c){
+(run.relicFx||[]).forEach(f=>{
+const still=stillMotion(),k=still?1:Math.min(1,f.t / 0.13),scale=1.9-0.9*k*k;
+c.save();
+c.globalAlpha=Math.min(1,k*1.6,(RELIC_FX-f.t) / 0.2);
+c.translate(f.x,f.y);
+c.save();
+c.scale(scale,scale);c.rotate((1-k)*-0.3);
+c.fillStyle='#fbf5e6';c.beginPath();c.arc(0,0,25,0,Math.PI*2);c.fill();
+drawRelicIcon(c,f.id,0,0,21);
+c.restore();
+c.font='900 24px "Noto Serif TC", serif';c.textAlign='left';c.textBaseline='middle';c.lineJoin='round';
+c.lineWidth=6;c.strokeStyle='#fbf5e6';c.strokeText(f.text,29,1);
+c.fillStyle='#a82b24';c.fillText(f.text,29,1);
+c.restore();
+});
+}
 function addPopup(x,y,text,color){
 if(!run.vs){addSoloPopup(x,y,text,color);return;}
 run.popups.push({
@@ -14487,6 +14536,7 @@ addPopup(run.vs&&owner===0?VS_MIRROR-490:490,120,L('雙珠齊發','二玉発射'
 }
 if(valMult!==1)for(let i=nBefore;i<run.balls.length;i++)run.balls[i].val=Math.round(run.balls[i].val*valMult);
 
+if(run.ballsThisWave===1)['tanuki_drum','tulip_spring'].forEach(k=>{if(hasRelic(k))relicFire(k);});
 const kdLv=relicLv('kadomatsu');
 if(kdLv>0&&(run.ballsThisWave||1)<=kdLv){
 for(let i=nBefore;i<run.balls.length;i++){
@@ -14495,14 +14545,14 @@ nb.recycleLeft=Math.max(nb.recycleLeft||0,1-(nb.recycleUsed||0));
 nb.recycleBonus=Math.max(nb.recycleBonus||0,10);
 nb.hasRecycle=nb.recycleLeft>0;
 }
-addPopup(490,150,L('門松·返魂','門松·返魂','PINE REBIRTH'),'#1c5e48');
+relicFire('kadomatsu',440,150,L('返魂','返魂','REBIRTH'));
 }
 
 const hmLv=relicLv('hikeshi_matoi');
 if(hmLv>0&&run.dropsLeft<=0){
 const hmMul=hmLv===3?2.6:hmLv===2?2.0:1.6;
 for(let i=nBefore;i<run.balls.length;i++)run.balls[i].val=Math.min(9999,Math.round(run.balls[i].val*hmMul));
-addPopup(490,178,`${L('火消纏 x','火消纏 x','MATOI x')}${hmMul}`,'#a82b24');
+relicFire('hikeshi_matoi',440,200,`x${hmMul}`);
 }
 if(run.coachStep===1&&!run.coachAwaitLand&&!run.coachFree){
 run.coachAwaitLand=true;
@@ -19632,12 +19682,14 @@ if(rate>0){
 const interest=Math.round((run.mode==='endless'?Math.min(waveBill,10000):waveBill)*rate);
 if(interest>0){
 earn(L('生息','利息','INT'),interest,'#1c5e48');
+if(kobanLv>0)relicFire('koban_pouch');
 }
 }
 const gtLv=relicLv('golden_ticket');
 if(gtLv>=2){
 const gtCash=gtLv>=3?250:120;
 earn(L('特等券','特等券','VIP'),gtCash,'#a82b24');
+relicFire('golden_ticket');
 }
 
 const maxWaves=run.week?WEEK_WAVES:run.mode==='endless'?9999:(run.mode==='daily'?run.dayBills.length:run.stage.bills.length);
@@ -21200,7 +21252,7 @@ if(!b.anvilUsed&&hasRelic('heavy_anvil')){
 b.anvilUsed=true;
 const anvilMul=relicLv('heavy_anvil')===3?3.0:relicLv('heavy_anvil')===2?2.3:1.8;
 b.val=Math.min(9999,Math.round(b.val*anvilMul));
-addPopup(p.x,p.y-16,`${L('鐵砧x','金床x','ANVIL x')}${anvilMul}`,'#a82b24');
+relicFire('heavy_anvil',p.x,p.y-34,`x${anvilMul}`);
 }
 }
 
@@ -21209,6 +21261,7 @@ if(hasRelic('maneki')&&b.combos%5===0){
 const mkLv=relicLv('maneki');
 const mkCash=mkLv===3?85:mkLv===2?50:25;
 addRunCash(mkCash);
+relicFire('maneki');
 addPopup(b.x,b.y,`${L('貓鈴+$','猫鈴+$','CAT+$')}${mkCash}`,'#1c5e48');
 }
 
@@ -21217,6 +21270,7 @@ const ksLv=relicLv('kiwami_seal');
 const ksTable=[[12,26],[22,46],[36,75]][ksLv-1];
 const ksCash=p.level>=3?ksTable[1]:ksTable[0];
 addRunCash(ksCash);
+relicFire('kiwami_seal');
 addPopup(p.x,p.y-14,`${L('極印+$','極印+$','HALLMARK+$')}${ksCash}`,'#c9973b');
 }
 
@@ -21227,7 +21281,7 @@ if(b.combos>=knReq){
 const knMul=knLv===3?1.55:knLv===2?1.40:1.30;
 b.koiUsed=true;
 b.val=Math.min(9999,Math.round(b.val*knMul));
-addPopup(b.x,b.y-20,`${L('鯉幟 x','鯉幟 x','KOI x')}${knMul}`,'#24508f');
+relicFire('koi_nobori',b.x,b.y-34,`x${knMul}`);
 }
 }
 if(m.id==='glass'&&b.combos%4===0&&(b.glassLifts||0)<3){
@@ -21303,6 +21357,7 @@ const mk=payMark(p);
 if(p.type==='pin'){
 const bpLv=relicLv('brass_polish');
 const bpAdd=bpLv===3?18:bpLv===2?11:bpLv===1?5:0;
+if(bpAdd)relicFire('brass_polish');
 const mutPinAdd=(run.mutator&&run.mutator.id==='hot_brass')?3:0;
 let g=2+run.basicBonus+bpAdd+mutPinAdd;
 if(m.id==='amber'){
@@ -21352,6 +21407,7 @@ if(rtLv>0){
 const rtCash=rtLv===3?90:rtLv===2?55:28;
 const rtVal=rtLv===3?40:rtLv===2?24:12;
 addRunCash(Math.round(rtCash*starMul));
+relicFire('red_thread');
 b.val=Math.min(9999,b.val+Math.round(rtVal*starMul));
 addPopup(p.x,p.y,`${L('紅線+$','赤糸+$','THREAD+$')}${rtCash}`,'#a82b24');
 }else{
@@ -21376,6 +21432,7 @@ const deLv=relicLv('daruma_eye');
 const req=Math.max(1,(deLv>=2?2:deLv===1?3:4)-(brB(p)?1:0));
 if(p.hits>=req){
 p.hits=0;
+if(deLv)relicFire('daruma_eye');
 const boost=Math.round(15*sameParts('gong')*starMul / partShare(b)*(deLv>=3?1.5:1));
 run.balls.forEach(ob=>{ob.val=Math.min(9999,ob.val+Math.round(boost*partShare(ob)));});
 run.shake=6;
@@ -21389,6 +21446,7 @@ const deLv=relicLv('daruma_eye');
 const req=Math.max(1,(deLv>=2?1:deLv===1?2:3)-(brB(p)?1:0));
 if(p.hits>=req){
 p.hits=0;
+if(deLv)relicFire('daruma_eye');
 const g=Math.round(90*starMul*(deLv>=3?1.5:1));
 addRunCash(g);
 run.tulipOpen=Math.min(3,run.tulipOpen+1);
@@ -21458,6 +21516,7 @@ b.thin=true;
 if(!run.train)save.dailyStats.mergesOrSplits=(save.dailyStats.mergesOrSplits||0)+1;
 const kzLv=relicLv('kazaguruma');
 const kzAdd=kzLv===3?11:kzLv===2?6:kzLv===1?3:0;
+if(kzAdd)relicFire('kazaguruma');
 const baseV=b.val+kzAdd;
 const taichiDilute=m.id==='taichi'?0.78:1;
 const motherRate=(p.level>=3?0.38:p.level===2?0.50:0.45)*taichiDilute;
@@ -22691,7 +22750,7 @@ b.y=H-56;
 b.vy=-980;
 b.vx=Math.sign((22+CHUTE_X) / 2-b.x)*120;
 spawnSpark(b.x,H-52,'#fde047',8);
-addPopup(b.x,H-74,L('吹回去！','あおぎ返し！','FANNED UP!'),'#1c5e48');
+relicFire('tengu_uchiwa',b.x,H-120,L('吹回去！','あおぎ返し！','UP!'));
 sfxPlungerLaunch(0.6);
 continue;
 }
@@ -22700,6 +22759,7 @@ const kmLv=relicLv('kitsune_mask');
 if((slotIdx===0||slotIdx===4)&&kmLv>0)baseSlot=Math.max(kmLv===3?9:kmLv===2?6:4,baseSlot);
 else if((slotIdx===0||slotIdx===4)&&(boss==='edgetrap'||boss==='sekisho')&&run.tulipOpen<=0)baseSlot=0;
 if((slotIdx===0||slotIdx===4)&&run.eventEdgeZero)baseSlot=0;
+else if((slotIdx===0||slotIdx===4)&&kmLv>0&&(baseSlot>run.stage.slots[slotIdx]||boss==='edgetrap'||boss==='sekisho'))relicFire('kitsune_mask',b.x,H-256,`+x${baseSlot-(boss==='edgetrap'||boss==='sekisho'?0:run.stage.slots[slotIdx])}`);
 if(slotIdx===2&&(boss==='curtain'||boss==='blizzard')&&run.tulipOpen<=0)baseSlot=Math.max(2,Math.floor(baseSlot / 2));
 
 let mult=baseSlot+(baseSlot>0?m.slotAdd+(run.eventSlotBonus||0):0);
@@ -22741,7 +22801,11 @@ mult+=csAdd;
 addPopup(b.x,H-146,`${L('中央連莊','中央連チャン','STREAK')} +x${csAdd}`,'#a82b24');
 }
 const fmLv=relicLv('fuku_mallet');
-if(fmLv>0)mult+=(fmLv===3?7:fmLv===2?4:2);
+if(fmLv>0){
+const fmAdd=fmLv===3?7:fmLv===2?4:2;
+mult+=fmAdd;
+relicFire('fuku_mallet',b.x,H-256,`+x${fmAdd}`);
+}
 if(run.tulipOpen>0){
 mult+=2+upg('tulipBoost');
 if(!(m.id==='sakura'&&simRand()<0.50)){
@@ -22823,7 +22887,7 @@ const ldChance=ldLv===3?0.60:ldLv===2?0.45:ldLv===1?0.30:0;
 const ldMult=ldLv===3?2.0:ldLv===2?1.7:1.5;
 if(ldChance>0&&simRand()<ldChance){
 boost(ldMult);
-addPopup(b.x,H-84,`${L('丁半','丁半','DICE ')}x${ldMult}`,'#a82b24');
+relicFire('lucky_dice',b.x,H-256,`x${ldMult}`);
 }
 if(m.valMult&&m.valMult>1)boost(m.valMult);
 const payM=run.mode==='campaign'&&m.mainPay||m.payMult;
@@ -22855,14 +22919,14 @@ if(run.vs)vsReviewMoney(run.vs.ctx,'pocket',run.vs.roundCash[run.vs.ctx]-vsHad);
 const oniCash=slotIdx===2?ONI_CENTER[relicLv('oni_gawara')]||0:0;
 if(oniCash){
 addRunCash(oniCash);
-addPopup(b.x,H-88,`${L('鬼瓦+$','鬼瓦+$','ONI+$')}${oniCash}`,'#1f5e63');
+relicFire('oni_gawara',b.x,H-256,`+$${oniCash}`);
 }
 
 if(hasRelic('ebisu_hook')&&(slotIdx===1||slotIdx===3)){
 const ehLv=relicLv('ebisu_hook');
 const ehCash=ehLv===3?180:ehLv===2?110:60;
 addRunCash(ehCash);
-addPopup(b.x,H-88,`${L('釣果+$','釣果+$','CATCH+$')}${ehCash}`,'#1f5e63');
+relicFire('ebisu_hook',b.x,H-256,`+$${ehCash}`);
 }
 if(slotIdx===2){
 run.shake=6;
@@ -22920,6 +22984,7 @@ run.particles=run.particles.filter(pt=>{pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.life-=d
 run.coins=run.coins.filter(cn=>{cn.vy+=760*dt;cn.x+=cn.vx*dt;cn.y+=cn.vy*dt;cn.rot+=cn.rotV*dt;cn.life-=dt;return cn.life>0;});
 run.pillars=run.pillars.filter(pl=>{pl.life-=dt*1.9;return pl.life>0;});
 run.popups=run.popups.filter(pp=>{pp.x+=pp.vx*dt;if(!pp.hold)pp.y-=1.05;pp.life-=1;return pp.life>0;});
+if(run.relicFx&&run.relicFx.length)run.relicFx=run.relicFx.filter(f=>{f.t+=dt;return f.t<RELIC_FX;});
 stepLandings(dt);
 if(run.shake>0)run.shake=Math.max(0,run.shake-0.5);
 }
@@ -23934,6 +23999,7 @@ ctx.restore();
 run.popups.forEach(pp=>{if(pp.hold)drawHitSay(ctx,pp);});
 if(!run.vs){drawMoveLes(ctx);}
 drawLandingText(ctx);
+drawRelicFx(ctx);
 drawChain(ctx);
 drawPayoff(ctx);
 drawBestPart(ctx);
