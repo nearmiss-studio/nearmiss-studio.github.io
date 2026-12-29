@@ -12344,7 +12344,7 @@ gameOver:false
 if(run.dark&&!save.darkTried){save.darkTried=1;persist();}
 run.tulipOpen=tulipWithPin(run.tulipOpen);
 starterRelics.forEach(rid=>grantRelic(rid));
-if(goods){for(let i=0;i<BROKER_LV;i++)grantRelic(goods);brokerNote(goods);}
+if(goods){grantRelic(goods);brokerNote(goods);}
 
 run.pinPulls=pinPullMax();
 if(mode==='campaign'&&stage.id!==0&&(save.kugiTicket||0)>0&&!hasRelic('kugi_nuki')){
@@ -20482,6 +20482,7 @@ return L(...h[kinds[i%kinds.length]]).replace('{w}',w).replace('{n}',r?r.s+1:'')
 const patronGuests=()=>PATRON_IDS.filter(id=>patronSt(id).n>0);
 
 const guestKey=()=>`${save.lastRun?save.lastRun.t:0}|${Math.floor(Date.now() / 36e5)}`;
+const BROKER_COME=65;
 function patronHere(){
 const met=patronGuests(),key=guestKey();
 let h=2166136261;
@@ -20489,7 +20490,9 @@ for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;
 h=Math.imul(h^(h>>>15),2246822507)>>>0;h=(h^(h>>>13))>>>0;
 const roll=h%100,n=Math.min(met.length,roll<40?0:roll<85?1:2),at=Math.floor(h / 100)%(met.length||1);
 const gone=save.guestGone&&save.guestGone.k===key?save.guestGone.ids:[];
-return met.map((_,i)=>met[(at+i)%met.length]).slice(0,n).filter(id=>!gone.includes(id));
+const ids=met.map((_,i)=>met[(at+i)%met.length]).slice(0,n);
+if(brokerOpen()&&!ids.includes('broker')&&Math.floor(h / 1e6)%100<BROKER_COME)ids.splice(0,1,'broker');
+return ids.filter(id=>!gone.includes(id));
 }
 function patronLeave(id){
 const k=guestKey(),g=save.guestGone;
@@ -20602,8 +20605,7 @@ walletToast(L(`頭銜「${it.zh}」到手`,`称号「${it.ja}」を獲得`,`New 
 
 
 
-const BROKER_LV=3;
-const brokerPrice=()=>Math.max(30,Math.round(newestStageFee() / 3 / 10)*10);
+const brokerPrice=()=>Math.max(20,Math.round(newestStageFee() / 8 / 10)*10);
 const brokerBox=()=>(save.brokerBox&&typeof save.brokerBox==='object'&&RELICS.some(x=>x.id===save.brokerBox.k)?save.brokerBox:null);
 const brokerOpen=()=>{const b=brokerBox();return patronSt('broker').n>0&&featureOn('relics')&&!(b&&(b.held||b.d===getTodayKey()));};
 function brokerGoods(){
@@ -20647,7 +20649,7 @@ let sel=0,sold=false;
 const el=document.createElement('div');
 el.id='brokerModal';el.className='modal show-modal';
 el.innerHTML=`<div class="show-tray fit"><div class="bk-case"><div class="bk-lid"><canvas width="450" height="540"></canvas></div><div class="bk-goods">${goods.map((k,i)=>`<button type="button" data-i="${i}"><canvas width="216" height="216"></canvas><b>${escHtml(T(item(k),'name'))}</b></button>`).join('')}</div></div>
-      <p class="bk-say"><b></b><em></em><span></span></p><div class="show-actions"><button class="show-btn ghost" type="button" data-esc>${L('返回','戻る','Back')}</button><button class="show-btn bk-buy" type="button"></button></div></div>`;
+      <p class="bk-say"><b></b><span></span></p><div class="show-actions"><button class="show-btn ghost" type="button" data-esc>${L('返回','戻る','Back')}</button><button class="show-btn bk-buy" type="button"></button></div></div>`;
 vsModal.parentNode.appendChild(el);
 if(window.drawStoryGuest)window.drawStoryGuest(el.querySelector('.bk-lid canvas'),PATRONS.broker.face);
 const cells=[...el.querySelectorAll('[data-i]')],buy=el.querySelector('.bk-buy');
@@ -20658,7 +20660,6 @@ b.addEventListener('click',()=>{if(sold)return;sel=i;sfxWoodThud();paint();});
 const paint=()=>{
 cells.forEach((b,i)=>{b.classList.toggle('on',i===sel);b.classList.toggle('off',sold&&i!==sel);b.setAttribute('aria-pressed',String(i===sel));});
 el.querySelector('.bk-say b').textContent=T(item(goods[sel]),'desc');
-el.querySelector('.bk-say em').textContent=L('滿級：','最大：','Max: ')+L(...RELIC_UP_DESC[goods[sel]][BROKER_LV-1]);
 el.querySelector('.bk-say span').textContent=L('打沒過的關時，自動帶上','未クリアの台で、自動で持ち込む','Comes along on your next uncleared stage');
 buy.disabled=sold||save.gems<price;
 buy.classList.toggle('worn',sold);
