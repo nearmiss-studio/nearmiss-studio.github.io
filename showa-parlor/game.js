@@ -14871,14 +14871,17 @@ stamp(0.5);
 }
 
 
-function drawPartCard(c,k,word,t){
+
+function drawPartCard(c,k,word,t,n=1){
 const base=GIFT_PART_BASE[k]||k,solo=soloExtras(),eye=relicLv('daruma_eye'),X=44,Y=69,TOP=Y-21;
 const lit=(...at)=>at.some(a=>t>a&&t<a+0.18);
 const peg=(x,y,rr,on,kind=k)=>drawShowaPeg(c,kind,x,y,rr,THEMES[0],on?6:0,base==='split'||base==='fan'?t*5:0,false,1);
 const ball=(pts,hop=14,rr=7)=>{if(t>=pts[0][0]&&t<=pts[pts.length-1][0])fdBall(c,...fdPath(t,pts,hop),rr);};
 const say=(at,text,to=9,x=34,y=18,px=25,col)=>{
 if(t<at||t>=to)return;
-const q=Math.min(1,(t-at) / 0.13),z=1.3-0.3*q*q,room=Math.min(x,88-x)*2-4;
+const tight=n>1&&y<20;
+if(tight)x=PARTS[k]?45:58;
+const q=Math.min(1,(t-at) / 0.13),z=1.3-0.3*q*q,room=tight?(PARTS[k]?38:56):Math.min(x,88-x)*2-4;
 c.font=canvasFont(900,px);const fit=Math.min(px,px*room / c.measureText(text).width);
 c.save();c.globalAlpha=Math.min(1,q*1.6);c.translate(x,y);c.scale(z,z);fdText(c,text,0,0,fit,col);c.restore();
 };
@@ -14896,7 +14899,29 @@ const at=Array.from({length:need},(_,i)=>0.4+i*gap),end=at[need-1];
 bounce(at,at.map((_,i)=>(i+1<need?`${i+1}/${need}`:word)));
 return end;
 };
-if(base==='gold')bounce([0.5,1.2],[word,word]);
+if(base==='passive_pins'){
+[[20,40],[44,58],[68,76]].forEach(([x,y],i)=>{const a=0.4+i*0.4;peg(x,y,8,lit(a),'basic');say(a,word,9,x+(i===2?-30:24),y+(i===2?2:-10),15);});
+ball([[0,16,-8],[0.4,18,25],[0.8,42,43],[1.2,66,61],[1.7,98,80]],5);
+}else if(base==='passive_balls'){
+for(let i=0;i<5;i++)fdBall(c,10+i*17,50,7);
+for(let i=0;i<2*n;i++){const q=fdEase(t,0.5+i*0.15,0.8+i*0.15);if(q>0)fdBall(c,10+i*17,98-28*q,7);}
+say(0.5,word,9,44);
+}else if(base==='wild_golden_rain'){
+for(let i=0;i<10;i++){const a=i*0.09,row=i<5?0:1,q=Math.min(1,Math.max(0,(t-a) / 0.45)),y=-8+(row?74:88)*q*q;if(t>a)fdBall(c,10+(i%5)*16+row*3,y,7);}
+say(1,word,9,44,32);
+}else if(base==='wild_overclock'){
+const up=run.pegs.some(q=>!['empty','basic','pin','plank'].includes(q.type)&&(q.level||1)<3),ks=['mult','gold','piggy','magnet'];
+const at=n>1?[[24,44],[64,44],[24,74],[64,74]]:[[24,58],[64,58]];
+at.forEach(([x,y],i)=>{const a=0.5+i*0.3,rr=n>1?9:14,q=fdEase(t,a,a+0.3);if(up||q>0)drawShowaPeg(c,ks[i],x,up?y:104+(y-104)*q,rr+(up&&t>a?3*(1-Math.min(1,(t-a) / 0.25)):0),THEMES[0],0,0,false,up&&t>a?2:1);});
+say(0.5,up?word:`+${2*n}`,9,44,n>1?13:18,n>1?20:25);
+}else if(base==='wild_mystery_box'){
+const ks=['mult','split','gold','piggy','magnet','fan'].slice(0,3*n),sh=t<0.5?Math.sin(t*40)*1.5:0;
+c.save();c.translate(44+sh,76);c.fillStyle='#a5332a';c.strokeStyle='#29211f';c.lineWidth=2;c.beginPath();c.moveTo(-9,-10);c.quadraticCurveTo(-24,12,-12,14);c.lineTo(12,14);c.quadraticCurveTo(24,12,9,-10);c.closePath();c.fill();c.stroke();
+c.fillStyle='#f6c453';c.fillRect(-10,-9,20,4);c.strokeRect(-10,-9,20,4);c.restore();
+const at=n>1?[[11,40],[33,40],[55,40],[77,40],[12,68],[76,68]]:[[16,45],[44,45],[72,45]];
+ks.forEach((kk,i)=>{const a=0.5+i*(n>1?0.14:0.25),q=Math.min(1,Math.max(0,(t-a) / 0.35));if(q>0)peg(44+(at[i][0]-44)*q,64+(at[i][1]-64)*q-Math.sin(q*Math.PI)*8,n>1?8:11,false,kk);});
+say(0.5,word,9,44,15,22);
+}else if(base==='gold')bounce([0.5,1.2],[word,word]);
 else if(base==='mult'){
 const a=k==='raiko'?1.9:drumShow(),f=v=>`×${v.toFixed(2).replace(/0$/,'')}`;
 peg(24,62,13,lit(0.5));peg(64,71,13,lit(1.1));
@@ -15038,7 +15063,7 @@ if(pk.taken)btn.classList.add('chosen');
 const cv=document.createElement('canvas');
 drawDraftArt(cv,pk);
 const[big,small]=draftFace(pk),getLv=pk.kind==='relic'?Math.min(3,relicLv(pk.relic.id)+(pk.gold?2:1)):0;
-if(!pk.taken&&(pk.kind==='relic'||pk.kind==='part'))playDraftCard(cv,btn,pk,pk.kind==='relic'?(c,t)=>drawRelicDemo(c,pk.relic.id,getLv,t):(c,t)=>drawPartCard(c,pk.key,big,t),picks.indexOf(pk)*450);
+if(!pk.taken)playDraftCard(cv,btn,pk,pk.kind==='relic'?(c,t)=>drawRelicDemo(c,pk.relic.id,getLv,t):(c,t)=>drawPartCard(c,pk.key||pk.kind,big,t,pk.gold?2:1),picks.indexOf(pk)*450);
 const up=pk.kind==='relic'?relicLv(pk.relic.id):0;
 const name=pk.kind==='part'?T(PARTS[pk.key],'name'):pk.kind==='relic'?T(pk.relic,'name'):pk.title;
 const tag=pk.kind==='part'?`${partIsNew(pk.key)?L('新 ','新 ','NEW '):''}${pk.amt>1?`×${pk.amt}`:''}`.trim():pk.kind==='relic'?(up||pk.gold?`Lv.${up+(pk.gold?2:1)}`:L('小物','縁起物','Relic')):'';
