@@ -6746,14 +6746,14 @@ const vistaArtFetch=()=>vistaArt||(vistaArt=new Promise(ok=>{
 if(globalThis.__SHOWA_HEADLESS)return;
 const go=()=>setTimeout(()=>{
 const s=document.createElement('script');
-s.src='./vista-art.js?v=1';
+s.src='./vista-art.js?v=2';
 s.onload=()=>{if(window.VISTA)ok(window.VISTA);};
 s.onerror=()=>{vistaArt=null;};
 document.head.appendChild(s);
 },1500);
 if(document.readyState==='complete')go();else window.addEventListener('load',go,{once:true});
 }));
-function startVistaLive(img,fxCv,ch){
+function startVistaLive(img,fxCv,ch,focus=VISTA_FOCUS[ch]??50){
 vistaArtFetch().then(V=>{
 if(!img.isConnected||img.parentNode.querySelector('.vista-live'))return;
 const cv=document.createElement('canvas');
@@ -6761,7 +6761,7 @@ cv.className='vista-live';
 if(!cv.getContext('2d'))return;
 img.after(cv);
 fxCv.remove();
-vistaLive=V.live(cv,ch,VISTA_FOCUS[ch]??50);
+vistaLive=V.live(cv,ch,focus);
 });
 }
 function stopParlorDemo(){
@@ -8171,6 +8171,7 @@ vistaCard.innerHTML=`
         `;
 vistaCard.addEventListener('click',()=>vistaCard.classList.toggle('open'));
 startRegionVistaFx(vistaCard.querySelector('.vista-fx-cv'),activeChapter,`./vista_ch${activeChapter}.webp`);
+startVistaLive(vistaCard.querySelector('.vista-art-img'),vistaCard.querySelector('.vista-fx-cv'),activeChapter,50);
 hubContent.appendChild(vistaCard);
 
 if(regionStages.some(st=>isStageUnlocked(st)&&stageEntryFee(st)>save.gems)){
