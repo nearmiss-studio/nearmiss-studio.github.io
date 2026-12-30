@@ -19559,22 +19559,38 @@ vsModal.parentNode.appendChild(shoutLayer);
 return shoutLayer;
 }
 
+function shoutSpot(el){
+const side=el.classList.contains('s1')?1:0,base=shoutBox().getBoundingClientRect(),mine=side===vsHomeSide(),phase=run.vs.phase;
+const put=(top,right,x,flat)=>{
+el.style.top=`${Math.round(Math.min(top,base.height-el.offsetHeight-6))}px`;
+el.style.left=right?'auto':`${Math.round(x)}px`;el.style.right=right?`${Math.round(x)}px`:'auto';
+el.classList.toggle('flat',!!flat);
+};
+if(!vsModal.classList.contains('hidden')){put(vsModal.clientHeight*(mine?0.72:0.36),!mine,14);return;}
+if(!vsMarbleEl.classList.contains('hidden')){put(vsMarbleEl.clientHeight*0.24,false,20+(mine?24:0),true);return;}
+const d=document.getElementById('mechDrawer').getBoundingClientRect(),gap=[d.left-base.left+10,base.right-d.right+10];
+if(phase==='play'){
+const knob=document.querySelector(`#vsPlunger${side} .vs-knob`);
+const k=knob&&knob.getBoundingClientRect(),big=k&&k.width>60;
+put((k?k.bottom:d.bottom-40)-base.top+9,side===1,gap[side]+(big?k.width*0.8:0),big);
+}else if(phase==='place')put(d.top-base.top+4,true,gap[1],true);
+else{
+const t=vsDraftEl.querySelector('.vs-draft-head').getBoundingClientRect(),b=canvas.getBoundingClientRect().bottom;
+put((t.height?Math.min(b,t.top):b)-base.top-el.offsetHeight-8,side===1,gap[side],true);
+}
+}
 function shoutShow(side,k){
 if(!shoutOn()||!SHOUTS[k]||!vsModal.parentNode||(vsReviewEl&&!vsReviewEl.classList.contains('hidden')))return;
 const box=shoutBox(),old=box.querySelector(`.shout-say.s${side}`);
 if(old)old.remove();
-const flag=vsBar.querySelector(`[data-side="${side}"]`).getBoundingClientRect(),base=box.getBoundingClientRect();
 const el=document.createElement('div');
 el.className=`shout-say s${side}`;
 el.setAttribute('role','status');
 el.textContent=L(...SHOUTS[k]);
-el.style.top=`${flag.bottom-base.top+2}px`;
-el.style[side?'right':'left']=`${side?base.right-flag.right:flag.left-base.left}px`;
-if(!vsModal.classList.contains('hidden')){
-const mine=side===vsHomeSide(),h=vsModal.clientHeight;
-el.style.top=`${Math.round(h*(mine?0.72:0.36))}px`;el.style.left=mine?'14px':'auto';el.style.right=mine?'auto':'14px';
-}
 box.appendChild(el);
+shoutSpot(el);
+const other=box.querySelector(`.shout-say.s${1-side}`);
+if(other){const hit=(p,n)=>el[p]<other[p]+other[n]&&other[p]<el[p]+el[n];if(hit('offsetLeft','offsetWidth')&&hit('offsetTop','offsetHeight'))other.remove();}
 setTimeout(()=>el.remove(),SHOUT_SHOW);
 }
 function shoutSend(k){
@@ -19616,6 +19632,7 @@ const wait=performance.now()-shoutAt<SHOUT_GAP;
 vsShoutBtn.classList.toggle('hidden',!shoutOn());
 vsModalShoutBtn.classList.toggle('hidden',!shoutOn());
 [vsShoutBtn,vsModalShoutBtn].forEach(b=>{b.disabled=wait;});
+if(shoutLayer&&run&&run.vs)shoutLayer.querySelectorAll('.shout-say.s0, .shout-say.s1').forEach(shoutSpot);
 if(!shoutOn())shoutClose();
 else if(run.vs.phase==='draft'&&tipOnce('shout'))shoutHint();
 if(shoutLayer&&(!shoutOn()||run.vs.phase!=='draft')){const h=shoutLayer.querySelector('.shout-hint');if(h)h.remove();}
