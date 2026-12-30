@@ -21276,8 +21276,8 @@ patronLeave(id);
 guests().forEach(b=>{if(b.dataset.guest===id){b.disabled=true;setTimeout(()=>b.classList.add('leave'),1500);setTimeout(()=>b.remove(),2300);}});
 }
 say.classList.remove('hidden','pop');
-const h=vista.offsetHeight;
-say.style.top=`${vista.offsetTop+(h<140?h+4:h-56-say.offsetHeight)}px`;
+const h=vista.offsetHeight,up=h-hero.querySelector('.hub-guests').offsetHeight-6-say.offsetHeight;
+say.style.top=`${vista.offsetTop+(up<-24?h+4:up)}px`;
 void say.offsetWidth;say.classList.add('pop');
 guests().forEach(b=>b.classList.toggle('on',b.dataset.guest===id));
 clearTimeout(patronHubMount.t);
