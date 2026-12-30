@@ -12925,6 +12925,11 @@ const isNew=!seenRule[key];
 const mutKey=run.mutator&&!run.week?`m_${run.mutator.id}`:'';
 const mutNew=mutKey&&!seenRule[mutKey];
 if(stage.id===0&&firstStageRun(mode)){showBillStamp(400);return;}
+if(run.vs&&(isNew||mutNew)){
+run.ruleDue=()=>{if(isNew)seenRule[key]=1;if(mutNew)seenRule[mutKey]=1;persist();};
+if(isNew)showRegionArrivalStamp(ch,null);else showBillStamp(400);
+return;
+}
 if(isNew)seenRule[key]=1;
 if(mutNew)seenRule[mutKey]=1;
 if(isNew||mutNew)persist();
@@ -13460,6 +13465,7 @@ bodyText+=`\n【${T(BOSS_INFO[boss],'tag')}】${T(BOSS_INFO[boss],'desc')}`;
 }
 setTips(boardRuleBody,bodyText);
 boardRuleBanner.classList.remove('hidden');
+if(run.vs&&run.vs.phase==='play')autoHideMs=4500;
 if(autoHideMs>0){
 boardRuleTimer=setTimeout(()=>hideBoardRuleBanner(),autoHideMs);
 }
@@ -17877,7 +17883,13 @@ if(vs.round>=VS_ROUNDS-1)vsBanner(L('決勝回合！','最終決戦！','FINAL R
 else if(vs.wins[0]!==vs.wins[1])vsBanner(L(`${vsNameOf(mp)}聽牌！`,`${vsNameOf(mp)}が王手！`,`${vsNameOf(mp)}: MATCH POINT`),vsEventText(),mp,3,1.8);
 else vsBanner(L('開打！','勝負！','FIGHT!'),vsEventText(),-1,3,1.8);
 }
+if(vs.phase==='place'){if(run.ruleDue){showBoardRuleBanner(0);run.ruleDue();run.ruleDue=null;sh.rule=true;}}
+else hideBoardRuleBanner();
 sh.phase=vs.phase;
+}
+if(sh.rule&&vsLocalSide(vs.placer)){
+sh.rule=false;
+if(!boardRuleBanner.classList.contains('hidden'))boardRuleTimer=setTimeout(hideBoardRuleBanner,7000);
 }
 if(vs.phase==='play'){
 [0,1].forEach(o=>{if(vs.roundCash[o]<sh.cash[o])sh.hurt[o]=0.35;});
