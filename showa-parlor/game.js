@@ -6781,12 +6781,11 @@ if(first){save.backSeen=1;persist();}
 const el=document.createElement('div');
 el.id='backShow';
 el.className=`modal back-show${full?' full':''}`;
-el.innerHTML=`<div class="bs-stage"><canvas class="bs-front"></canvas><canvas class="bs-back"></canvas></div>
+el.innerHTML=`<div class="bs-stage"><div class="bs-board"><canvas></canvas></div></div>
       ${full?`<div class="bs-full">${backCard(ch,lit)}<div class="show-actions"><button type="button" class="show-btn" data-next>${L('繼續','次へ','Continue')}</button></div></div>`:`<div class="bs-name"><b>${escHtml(backText(ch,0))}</b>${backPips(lit)}${first?`<small>${L('過一關亮一段，手帖裡看得到','1台クリアで1段つく。手帖で見られる','Each clear lights a part. See it in your notebook')}</small>`:''}</div>`}`;
 (endModal.parentNode||document.body).appendChild(el);
-const front=el.querySelector('.bs-front'),back=el.querySelector('.bs-back'),box=el.querySelector('.bs-stage');
-const bw=box.clientWidth,bh=box.clientHeight;
-const fitBack=()=>{const w=Math.min(box.clientWidth,box.clientHeight*B.ratio(ch));back.style.width=`${w}px`;back.style.height=`${w / B.ratio(ch)}px`;backFit(back,B,ch,w);};
+const board=el.querySelector('.bs-board'),back=board.querySelector('canvas'),box=el.querySelector('.bs-stage');
+const fitBack=()=>{const w=Math.min(box.clientWidth,(box.clientHeight-14)*B.ratio(ch));back.style.width=`${w}px`;back.style.height=`${w / B.ratio(ch)}px`;backFit(back,B,ch,w);};
 fitBack();
 back.getContext('2d',{willReadFrequently:false});
 const paint=B.runner(back,d,lit,step);
@@ -6803,24 +6802,19 @@ const born=performance.now();
 
 const showRead=()=>{
 if(over||read)return;
-read=true;cancelAnimationFrame(raf);front.remove();back.getAnimations().forEach(a=>a.cancel());back.style.visibility='';fitBack();paint(1);
+read=true;cancelAnimationFrame(raf);board.getAnimations().forEach(a=>a.cancel());fitBack();paint(1);
 el.classList.add('read');
 el.querySelector('[data-next]').addEventListener('click',()=>{sfxWoodThud();end();});
 };
 el.addEventListener('click',()=>{if(performance.now()-born>250){if(full)showRead();else end();}});
 const hold=()=>{if(full)showRead();else timer=setTimeout(end,500+(first?1600:0));};
-if(still){front.remove();paint(1);hold();return;}
-const fw=Math.min(bw,bh*canvas.width / canvas.height);
-front.width=canvas.width;front.height=canvas.height;front.style.width=`${fw}px`;
-front.getContext('2d').drawImage(canvas,0,0);
-paint(0);back.style.visibility='hidden';
+if(still){paint(1);hold();return;}
+paint(0);
 sfxWoodThud();
-const turn=(n,a,b,ease)=>n.animate([{transform:`perspective(900px) rotateY(${a}deg)`},{transform:`perspective(900px) rotateY(${b}deg)`}],{duration:200,easing:ease,fill:'both'});
-turn(front,0,90,'ease-in').onfinish=()=>{
+
+board.animate([{transform:'translateY(110vh) rotate(-9deg)',easing:'cubic-bezier(0.2, 0.7, 0.3, 1)'},{transform:'translateY(-10px) rotate(-2deg)',offset:0.72,easing:'ease-in-out'},{transform:'none'}],{duration:520}).onfinish=()=>{
 if(over||read)return;
-front.remove();back.style.visibility='';
-turn(back,-90,0,'ease-out').onfinish=()=>{
-if(over||read)return;
+sfxBrassPin(1);
 const t0=performance.now(),tick=now=>{
 const t=Math.max(0.001,(now-t0) / 1400);
 paint(Math.min(1,t));
@@ -6830,7 +6824,6 @@ triggerHaptic(30);
 hold();
 };
 raf=requestAnimationFrame(tick);
-};
 };
 }
 
