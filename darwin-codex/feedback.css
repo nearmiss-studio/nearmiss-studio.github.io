@@ -1,0 +1,72 @@
+/* 讀者投書：跟首頁海報同一塊版——米紙、墨黑、一點朱紅，全部方角 */
+.fb-entry { order: 1; padding: 12px 0; font-family: var(--serif); font-size: 14px; line-height: 20px; color: #a9a291; background: none; border: 0; cursor: pointer; }
+.fb-da { position: fixed; inset: 0; z-index: 90; display: flex; overflow-y: auto; overscroll-behavior: contain; background: #1b140e; }
+.fb-da .fb-card { position: relative; width: 100%; max-width: 430px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; outline: 0; color: #1b140e; background: #ede1c6; font-family: var(--serif); text-align: center; }
+.fb-da .fb-head { position: relative; padding: 12px 52px; color: #ede1c6; background: #1b140e; }
+.fb-da .fb-head h2 { font-size: 21px; font-weight: 700; line-height: 1.3; letter-spacing: 0.08em; }
+html[lang="en"] .fb-da .fb-head h2 { font-size: 18px; letter-spacing: 0.02em; }
+.fb-da .fb-x { position: absolute; right: 4px; top: 50%; width: 44px; height: 44px; margin-top: -22px; font-size: 18px; color: #ede1c6; background: none; border: 0; cursor: pointer; }
+.fb-da .fb-main { flex: 1; display: flex; flex-direction: column; padding-bottom: 8px; }
+.fb-da .fb-pips { order: 1; display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+.fb-da .fb-pips i { width: 10px; height: 10px; border: 2px solid #1b140e; transform: rotate(45deg); }
+.fb-da .fb-pips .past { background: #1b140e; }
+.fb-da .fb-pips .now { background: #a32c1b; }
+.fb-da .fb-main > :not(.fb-pips):not(.fb-face) { order: 2; }
+/* 達爾文的眉眼 */
+.fb-face { display: block; width: 100%; height: clamp(120px, 25vh, 215px); border-bottom: 4px solid #1b140e; }
+.fb-face .dw-eye, .fb-face .dw-brow { transition: none; }
+.fb-face.shut .dw-eye { transform: scaleY(0.12); }
+.fb-face.wide .dw-brow { transform: translateY(-16px); }
+.fb-face.wide .dw-eye { transform: scaleY(1.25); }
+.fb-face.down .dw-pupil { transform: translateY(9px); }
+.fb-da .fb-ask { margin: 14px 20px 18px; font-size: 21px; font-weight: 700; line-height: 1.4; text-wrap: balance; }
+.fb-da .fb-opts { display: grid; gap: 9px; padding: 0 20px; }
+.fb-da .fb-opts.n3 { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.fb-da .fb-opt { min-width: 0; min-height: 48px; padding: 6px 8px; font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1.3; color: #1b140e; background: #f6ecd4; border: 2px solid #1b140e; box-shadow: inset 0 0 0 3px #f6ecd4, inset 0 0 0 4px #1b140e; cursor: pointer; }
+.fb-da .n3 .fb-opt { display: flex; flex-direction: column; align-items: center; justify-content: space-between; aspect-ratio: 5 / 8; max-height: 178px; width: 100%; padding: 14px 8px; }
+.fb-da .fb-opt i { font-style: normal; font-size: 26px; }
+.fb-da .n3 .fb-opt i::after { content: ''; display: block; width: 12px; height: 12px; margin: 10px auto 0; background: #a32c1b; transform: rotate(45deg); }
+.fb-da .fb-opt.on { color: #f6ecd4; background: #a32c1b; box-shadow: inset 0 0 0 3px #a32c1b, inset 0 0 0 4px #f6ecd4; }
+.fb-da .n3 .fb-opt.on i::after { background: #f6ecd4; }
+.fb-da .fb-opt.hit { animation: fbLift 0.3s ease-out forwards; }
+@keyframes fbLift { to { transform: translateY(-7px); } }
+.fb-da .fb-fill { margin: 16px 20px 0; padding: 18px 16px; text-align: left; background: #f6ecd4; border: 2px solid #1b140e; }
+.fb-da .fb-line { display: block; font-size: 17px; font-weight: 600; line-height: 1.55; }
+.fb-da .fb-line + .fb-line { margin-top: 16px; }
+.fb-da .fb-line input { display: block; width: 100%; height: 44px; padding: 0 4px; font-family: var(--sans); font-size: 17px; font-weight: 600; color: #1b140e; background: none; border: 0; border-bottom: 2px solid #1b140e; border-radius: 0; outline: 0; }
+.fb-da .fb-line input:focus { border-bottom-color: #a32c1b; }
+.fb-da .fb-note { margin: 12px 20px 0; font-family: var(--sans); font-size: 13px; line-height: 1.5; color: #5a4b36; }
+.fb-da .fb-foot { display: flex; gap: 10px; min-height: 76px; padding: 12px 20px 16px; }
+/* 寄出、收下＝票根，跟遊戲裡的入場券同一張；上一題只有字（不可以有純方框按鈕） */
+.fb-da .fb-btn { position: relative; flex: 1; min-height: 52px; padding: 0 60px 0 8px; font-family: inherit; font-size: 20px; font-weight: 900; letter-spacing: 0.1em; color: #f6ecd4; border: 0; cursor: pointer; background: linear-gradient(90deg, #a32c1b calc(100% - 56px), #1b140e 0); -webkit-mask: radial-gradient(circle at 0 50%, #0000 8px, #000 8.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 8px, #000 8.5px) 100% 0 / 51% 100% no-repeat; mask: radial-gradient(circle at 0 50%, #0000 8px, #000 8.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 8px, #000 8.5px) 100% 0 / 51% 100% no-repeat; }
+.fb-da .fb-btn::before { content: ''; position: absolute; inset: 5px 64px 5px 14px; border: solid #f6ecd4; border-width: 2px 0; }
+.fb-da .fb-btn::after { content: '→'; position: absolute; top: 0; right: 0; bottom: 0; width: 56px; display: grid; place-content: center; font-size: 22px; letter-spacing: 0; border-left: 2px dashed #f6ecd4; }
+.fb-da .fb-btn.ghost { flex: 0 0 auto; padding: 0 12px 0 0; font-size: 16px; font-weight: 700; letter-spacing: 0; color: #1b140e; background: none; -webkit-mask: none; mask: none; }
+.fb-da .fb-btn.ghost::before { content: none; }
+.fb-da .fb-btn.ghost::after { content: none; }
+.fb-da .fb-btn[data-fb="back"]::before { content: '← '; position: static; border: 0; }
+.fb-da .fb-btn:disabled { opacity: 0.6; }
+/* 五個選項＝題目頁那種一行一行的字，中間一條線 */
+.fb-da .fb-opts.n5 { gap: 0; }
+.fb-da .n5 .fb-opt { padding: 6px 4px; text-align: left; background: none; border: 0; border-top: 1px solid #1b140e; box-shadow: none; }
+.fb-da .n5 .fb-opt:last-child { border-bottom: 1px solid #1b140e; }
+.fb-da .n5 .fb-opt.on { padding-left: 12px; color: #f6ecd4; background: #a32c1b; }
+.fb-da .n5 .fb-opt.hit { animation: none; }
+/* 三張牌、信紙：有紙的厚度 */
+.fb-da .n3 .fb-opt { box-shadow: inset 0 0 0 3px #f6ecd4, inset 0 0 0 4px #1b140e, 1px 1px 0 #a99a78, 2px 2px 0 #a99a78, 4px 4px 0 #6f6248; }
+.fb-da .n3 .fb-opt.on { box-shadow: inset 0 0 0 3px #a32c1b, inset 0 0 0 4px #f6ecd4, 1px 1px 0 #a99a78, 2px 2px 0 #a99a78, 4px 4px 0 #6f6248; }
+.fb-da .fb-fill { border: 0; box-shadow: 1px 1px 0 #a99a78, 2px 2px 0 #a99a78, 4px 4px 0 #6f6248; }
+.fb-da .fb-done { padding-top: 30px; }
+.fb-da .fb-stamp { display: inline-block; padding: 4px 18px; font-size: 32px; font-weight: 700; letter-spacing: 0.1em; color: #a32c1b; border: 4px double currentColor; transform: rotate(-8deg); animation: fbStamp 0.26s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes fbStamp { from { transform: rotate(-8deg) scale(1.8); opacity: 0; } }
+.fb-da.is-sending .fb-fill { transition: transform 0.6s cubic-bezier(0.5, 0, 0.8, 0.5), opacity 0.6s; transform: translateY(-70px) scale(0.6); opacity: 0; }
+@media (max-height: 640px) { .fb-face { height: 104px; } .fb-da .fb-ask { margin: 10px 20px 12px; font-size: 19px; } .fb-da .fb-opt { min-height: 44px; } .fb-da .n3 .fb-opt { max-height: 140px; } .fb-da .fb-opts { gap: 6px; } .fb-da .fb-foot { min-height: 64px; padding: 8px 20px; } }
+@media (prefers-reduced-motion: reduce) { .fb-da .fb-opt.hit, .fb-da .fb-stamp { animation: none; } }
+/* 編輯部回覆：報上的一則短欄；有沒看過的回信時，頁尾入口前面亮一顆紅菱形 */
+.fb-da .fb-letter { padding: 0 20px; }
+.fb-da .fb-letter .fb-said { margin: -4px 0 14px; font-family: var(--sans); font-size: 14px; line-height: 1.5; color: #5a4b36; overflow-wrap: anywhere; }
+.fb-da .fb-reply { padding: 16px 4px; font-size: 18px; font-weight: 600; line-height: 1.7; text-align: left; border: solid #1b140e; border-width: 4px 0 2px; overflow-wrap: anywhere; }
+.fb-mail .fb-entry { color: #ede1c6; }
+.fb-mail .fb-entry::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: #d5402b; transform: rotate(45deg); vertical-align: 1px; }
+.fb-privacy { display: inline-block; padding: 12px 0; font-size: 14px; line-height: 20px; color: #a9a291; }
+@media (max-width: 340px) { .fb-da .n3 .fb-opt { padding-left: 2px; padding-right: 2px; font-size: 16px; } }
