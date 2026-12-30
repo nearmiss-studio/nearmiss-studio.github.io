@@ -2708,31 +2708,58 @@ o.start(now);o.stop(now+0.09);
 }catch(_){}
 }
 
-function sfxBrassPin(combo=0){
-if(!save.settings.sfx||sfxScale()<=0)return;
-try{
-const ac=getAudio();
-const now=ac.currentTime;
-const base=1580+Math.min(800,combo*45);
-const sv=sfxScale();
-[base,base*1.5].forEach((f,idx)=>{
+
+
+
+const bakedSfx={},sfxNow={};
+let sfxTick=0,pinAt=-1,pinKeys=[];
+function bakeShort(ac,key,sec,build){
+if(bakedSfx[key]||typeof OfflineAudioContext==='undefined')return;
+if(Object.keys(bakedSfx).length>80)for(const k in bakedSfx){delete bakedSfx[k];delete sfxNow[k];}
+bakedSfx[key]=1;
+const off=new OfflineAudioContext(1,Math.ceil(sec*ac.sampleRate),ac.sampleRate);
+build(off,off.destination,0);
+off.startRendering().then(b=>{bakedSfx[key]=b;}).catch(()=>{});
+}
+function playShort(key,sec,build){
+let hot=sfxNow[key];
+if(hot&&hot.t===sfxTick){if(hot.n<4)hot.g.gain.value=++hot.n;return;}
+const ac=getAudio(),now=ac.currentTime;
+if(!hot){hot=sfxNow[key]={g:ac.createGain(),n:1};hot.g.connect(ac.destination);}
+hot.t=sfxTick;
+if(hot.n!==1)hot.g.gain.value=hot.n=1;
+const g=hot.g,buf=bakedSfx[key];
+if(buf&&buf!==1){const s=ac.createBufferSource();s.buffer=buf;s.connect(g);s.start(now);return;}
+build(ac,g,now);
+bakeShort(ac,key,sec,build);
+}
+
+const pinHz=combo=>1580+Math.min(800,combo*45);
+const pinBuild=(base,sv)=>(ac,out,now)=>[base,base*1.5].forEach((f,idx)=>{
 const o=ac.createOscillator();
 const g=ac.createGain();
 o.type='sine';
 o.frequency.setValueAtTime(f,now);
 g.gain.setValueAtTime((idx===0?0.032:0.018)*sv,now);
 g.gain.exponentialRampToValueAtTime(0.0008,now+0.045);
-o.connect(g);g.connect(ac.destination);
+o.connect(g);g.connect(out);
 o.start(now);o.stop(now+0.045);
 });
+function sfxBrassPin(combo=0){
+if(!save.settings.sfx||sfxScale()<=0)return;
+try{
+const sv=sfxScale();
+if(sfxTick!==pinAt){pinAt=sfxTick;pinKeys=[];}
+let base=pinHz(combo);
+if(!pinKeys.includes(base)){if(pinKeys.length<3)pinKeys.push(base);else base=pinKeys[2];}
+playShort(`pin${base}_${sv}`,0.05,pinBuild(base,sv));
 }catch(_){}
 }
 
 function sfxWoodThud(){
 if(!save.settings.sfx||sfxScale()<=0)return;
 try{
-const ac=getAudio();
-const now=ac.currentTime;
+playShort(`wood_${sfxScale()}`,0.07,(ac,out,now)=>{
 const o=ac.createOscillator();
 const g=ac.createGain();
 o.type='triangle';
@@ -2740,24 +2767,25 @@ o.frequency.setValueAtTime(155,now);
 o.frequency.exponentialRampToValueAtTime(75,now+0.055);
 g.gain.setValueAtTime(0.06*sfxScale(),now);
 g.gain.exponentialRampToValueAtTime(0.001,now+0.06);
-o.connect(g);g.connect(ac.destination);
+o.connect(g);g.connect(out);
 o.start(now);o.stop(now+0.06);
+});
 }catch(_){}
 }
 
 function sfxPinwheel(){
 if(!save.settings.sfx||sfxScale()<=0)return;
 try{
-const ac=getAudio();
-const now=ac.currentTime;
+playShort(`wheel_${sfxScale()}`,0.04,(ac,out,now)=>{
 const o=ac.createOscillator();
 const g=ac.createGain();
 o.type='square';
 o.frequency.setValueAtTime(920,now);
 g.gain.setValueAtTime(0.025*sfxScale(),now);
 g.gain.exponentialRampToValueAtTime(0.001,now+0.028);
-o.connect(g);g.connect(ac.destination);
+o.connect(g);g.connect(out);
 o.start(now);o.stop(now+0.028);
+});
 }catch(_){}
 }
 
@@ -2791,7 +2819,9 @@ const d=new Float32Array(n);
 const add=(t0,f,t60,a)=>{
 if(f>sr*0.45||a<0.0005)return;
 const s=Math.floor(t0*sr),m=Math.min(n-s,Math.ceil(t60*1.5*sr)),k=-6.9 / (t60*sr),w=Math.PI*2*f / sr;
-for(let i=0;i<m;i++)d[s+i]+=Math.sin(w*i)*Math.exp(k*i)*a;
+
+const cr=Math.cos(w)*Math.exp(k),ci=Math.sin(w)*Math.exp(k);
+for(let i=0,x=a,y=0;i<m;i++){d[s+i]+=y;const nx=x*cr-y*ci;y=x*ci+y*cr;x=nx;}
 };
 
 const dull=f=>1 / (1+Math.pow(f*spec.soft / 1000*1.6,2));
@@ -2824,6 +2854,22 @@ const tail=Math.floor(sr*0.02);
 for(let i=0;i<n;i++)d[i]*=0.95 / pk*Math.min(1,(n-1-i) / tail);
 const buf=ac.createBuffer(1,n,sr);buf.getChannelData(0).set(d);
 return(hitBufs[key]=buf);
+}
+
+function warmHits(){
+if(globalThis.__SHOWA_HEADLESS||!save.settings.sfx||!audioCtx)return;
+const list=[['launch',LAUNCH_HIT],['bell',BELL_HAND],['taiko',DRUM_TAIKO]],d=new Date();
+if(d.getMonth()===11&&d.getDate()===31)list.push(['joya',BELL_JOYA]);
+let c=0;
+const next=()=>{
+if(!run)return;
+const x=list.shift(),sv=sfxScale();
+if(x)hitBuffer(audioCtx,...x);
+else if(c<=18&&sv>0){bakeShort(audioCtx,`pin${pinHz(c)}_${sv}`,0.05,pinBuild(pinHz(c),sv));c+=1;}
+else return;
+setTimeout(next,x?120:40);
+};
+setTimeout(next,300);
 }
 function playHit(ac,key,spec,vol,when=0,rate=1){
 const s=ac.createBufferSource(),g=ac.createGain();
@@ -2865,8 +2911,7 @@ try{playHit(getAudio(),'m:'+id,MARBLE_HIT[id]||MARBLE_HIT.glass,0.26*sfxScale())
 function sfxChinJara(){
 if(!save.settings.sfx)return;
 try{
-const ac=getAudio();
-const now=ac.currentTime;
+playShort('jara',0.32,(ac,out,now)=>{
 [1320,1760,2093,2637,3136].forEach((f,idx)=>{
 const o=ac.createOscillator();
 const g=ac.createGain();
@@ -2875,8 +2920,9 @@ const t0=now+idx*0.045;
 o.frequency.setValueAtTime(f,t0);
 g.gain.setValueAtTime(0.04,t0);
 g.gain.exponentialRampToValueAtTime(0.001,t0+0.12);
-o.connect(g);g.connect(ac.destination);
+o.connect(g);g.connect(out);
 o.start(t0);o.stop(t0+0.12);
+});
 });
 }catch(_){}
 }
@@ -2957,8 +3003,7 @@ d.start(dt);d.stop(dt+0.37);
 function sfxShowaJackpot(intensity=1){
 if(!save.settings.sfx)return;
 try{
-const ac=getAudio();
-const now=ac.currentTime;
+playShort(`jack_${intensity>=2?2:1}`,0.45,(ac,out,now)=>{
 const notes=intensity>=2
 ?[1046.5,1318.5,1568.0,2093.0,2637.0,3135.9,4186.0]
 :[1174.7,1568.0,1975.5,2349.3,3135.9];
@@ -2970,8 +3015,9 @@ const t0=now+idx*0.038;
 o.frequency.setValueAtTime(f,t0);
 g.gain.setValueAtTime(intensity>=2?0.065:0.048,t0);
 g.gain.exponentialRampToValueAtTime(0.001,t0+0.19);
-o.connect(g);g.connect(ac.destination);
+o.connect(g);g.connect(out);
 o.start(t0);o.stop(t0+0.19);
+});
 });
 }catch(_){}
 }
@@ -12942,7 +12988,7 @@ tulipOpen:Math.max((ups.tulipOpening||0)+craftSetBonus+mutTulipBonus,(week&&week
 tulipCd:0,
 bulbTimer:0,
 gimmick:{ch:stage.ch||0,cd:0,lanternHits:0,drumFlash:0,fanFlash:[0,0],prismFlash:[0,0],gearFlash:[0,0],gateFlash:0,vortexFlash:0,ventFlash:[0,0],t:0},
-pegs:markGoldSocket(mode==='versus'?(stage.ownHoles?(l=>l):vsExpandSockets)(stage.vsPegs?stage.vsPegs():stage.buildPegs(),stage):addSteamPins(stage.buildPegs(),stage,mode),stage,mode).map((p,idx)=>({...p,id:idx,hole:p.type==='empty',level:1,charge:0,hits:0,flash:0,spin:0,spinVel:0,lucky:false})),
+pegs:markGoldSocket(mode==='versus'?(stage.ownHoles?(l=>l):vsExpandSockets)(stage.vsPegs?stage.vsPegs():stage.buildPegs(),stage):addSteamPins(stage.buildPegs(),stage,mode),stage,mode).map((p,idx)=>newPeg({...p,id:idx,hole:p.type==='empty',level:1,charge:0,hits:0,flash:0,spin:0,spinVel:0,lucky:false})),
 
 movers:stage.movers.filter(mv=>mode!=='versus'||mv.y>=300).map(mv=>({...mv})),
 balls:[],
@@ -13012,6 +13058,7 @@ syncContextBgm();
 cgGameplayStart();
 closeBossIntro(false);
 lessonStart();
+warmHits();
 
 hideBoardRuleBanner();vsPullTipOff();
 backWarmRun();
@@ -15069,6 +15116,25 @@ vy:30
 };
 }
 
+
+
+const ballBlank=()=>({
+x:undefined,y:undefined,vx:undefined,vy:undefined,owner:undefined,r:undefined,val:undefined,combos:undefined,splitUsed:undefined,thin:undefined,
+wind:undefined,mulHits:undefined,hasRecycle:undefined,recycleLeft:undefined,recycleBonus:undefined,recycleUsed:undefined,recycleId:undefined,
+anvilUsed:undefined,taxed:undefined,taxDue:undefined,gimmickUsed:undefined,gimmickCd:undefined,gatePassed:undefined,steamCount:undefined,
+gionFanHits:undefined,totalFanHits:undefined,gearHits:undefined,glassLifts:undefined,mintBoost:undefined,inPlay:undefined,launchPower:undefined,
+chuteDist:undefined,twinSpread:undefined,anchorX:undefined,anchorY:undefined,anchorTime:undefined,escapeCount:undefined,phaseTimer:undefined,
+aliveT:undefined,pegCd:undefined,pegHits:undefined,cdIdle:undefined,trail:undefined,chainN:undefined,dohyoLv:undefined,dohyoA:undefined,
+dohyoId:undefined,holeId:undefined,nearId:undefined,koiUsed:undefined,jpFull:undefined,jpSlowTriggered:undefined,lava:undefined,linkDone:undefined,
+linkHit:undefined,linkPrev:undefined,src:undefined,toriiIn:undefined,nid:undefined
+});
+const pegBlank=()=>({
+id:undefined,x:undefined,y:undefined,r:undefined,type:undefined,hole:undefined,level:undefined,charge:undefined,hits:undefined,flash:undefined,
+spin:undefined,spinVel:undefined,branch:undefined,dir:undefined,gold:undefined,grow:undefined,bent:undefined,lucky:undefined,owner:undefined,
+pinSpot:undefined,placedWave:undefined,pulled:undefined,siege:undefined
+});
+const newBall=o=>Object.assign(ballBlank(),o),newPeg=o=>Object.assign(pegBlank(),o);
+
 function launchFromPlunger(power,owner=0,valMult=1){
 if(!run||run.gameOver||run.dropsLeft<=0||!draftModal.classList.contains('hidden'))return;
 if(run.train&&!trainFire())return;
@@ -15087,7 +15153,7 @@ if(!run.vs&&!run.train)save.stats.balls=(save.stats.balls||0)+1;
 const m=run.vs?vsMarble(owner):run.marble;
 const speedY=-(1020+power*580);
 
-const makeBall=(dy)=>({
+const makeBall=(dy)=>newBall({
 x:557,
 y:650+dy,
 vx:0,
@@ -20758,7 +20824,7 @@ if(run.coachStep===1){run.coachStep=2;updateCoachUI();}
 if(run.mode==='endless'&&run.wave%3===0){
 const nextSt=STAGES[(run.wave / 3)%STAGES.length];
 run.stage=nextSt;
-run.pegs=markGoldSocket(addSteamPins(nextSt.buildPegs(),nextSt,run.mode),nextSt,run.mode).map((p,idx)=>({...p,id:idx,hole:p.type==='empty',level:1,charge:0,hits:0,flash:0,spin:0,spinVel:0}));
+run.pegs=markGoldSocket(addSteamPins(nextSt.buildPegs(),nextSt,run.mode),nextSt,run.mode).map((p,idx)=>newPeg({...p,id:idx,hole:p.type==='empty',level:1,charge:0,hits:0,flash:0,spin:0,spinVel:0}));
 run.movers=nextSt.movers.map(mv=>({...mv}));
 }
 
@@ -22391,6 +22457,8 @@ if(hidAt&&Date.now()-hidAt>=GREET_IDLE&&!run&&!greetNow){greetDue=true;greetTry(
 }
 
 function resolveSegmentCollision(b,x1,y1,x2,y2,bounce,sound='wood',isRamp=false){
+const far=b.r+6;
+if((b.x<x1-far&&b.x<x2-far)||(b.x>x1+far&&b.x>x2+far)||(b.y<y1-far&&b.y<y2-far)||(b.y>y1+far&&b.y>y2+far))return;
 const dx=x2-x1;
 const dy=y2-y1;
 const lenSq=dx*dx+dy*dy;
@@ -22511,7 +22579,7 @@ const hitCount=b.pegHits[p.id]||0;
 if(hitCount>=maxHits)b.vy=Math.max(b.vy,90);
 
 if((b.pegCd[p.id]||0)<=0&&hitCount<maxHits){
-b.pegCd[p.id]=0.18;
+b.pegCd[p.id]=0.18;b.cdIdle=false;
 b.pegHits[p.id]=hitCount+1;
 joyaTick();
 if(run.vsReview)vsReviewHit(b,p);
@@ -22814,7 +22882,7 @@ b.val=Math.max(3,Math.round((baseV+(p.level>=2?2:0))*motherRate));
 const cloneVal=Math.max(3,Math.round(baseV*cloneRate*(brB(p)?1.35:1)));
 const countNew=(p.level>=3?2:1)+(m.id==='taichi'?1:0)+(brA(p)?1:0);
 for(let cIdx=0;cIdx<countNew;cIdx++){
-run.balls.push({
+run.balls.push(newBall({
 owner:b.owner||0,
 x:b.x+(cIdx===0?6:-6),y:b.y,
 vx:-b.vx*0.85+(cIdx===0?75:cIdx===1||run.vs?-75:cIdx===2?150:-150),vy:b.vy,
@@ -22823,7 +22891,7 @@ anvilUsed:b.anvilUsed,taxed:b.taxed,taxDue:b.taxDue,gimmickUsed:b.gimmickUsed,ga
 steamCount:b.steamCount||0,mintBoost:b.mintBoost||1,chainN:b.chainN||0,inPlay:true,
 anchorX:b.x,anchorY:b.y,anchorTime:0,escapeCount:0,phaseTimer:0,
 pegCd:{[p.id]:0.22},pegHits:{[p.id]:1},trail:[]
-});
+}));
 }
 addPopup(p.x,p.y,p.level>=3?L('三珠分流','三玉分裂','TRIPLE!'):L('分流','分裂','SPLIT!'),'#1f5e63');
 if(p.level>=3){
@@ -23612,59 +23680,15 @@ if(b.x<b.r+22){b.x=b.r+22;b.vx=Math.abs(b.vx)*0.82;}
 if(b.x>W-b.r-22){b.x=W-b.r-22;b.vx=-Math.abs(b.vx)*0.82;}
 }
 
-function stepPhysics(dt){
-if(!run||run.gameOver)return;
-if(net&&net.role==='guest'&&run.vs){netGuestStep(dt);return;}
-
-if(bossIntroOpen||storyOpen)run.charging=false;
-if(run.charging){
-if(run.plungerPull<0.22){run.plungerPull=0.22;run.plungerDir=1;}
-run.plungerPull+=dt*0.38*(run.plungerDir||1);
-if(run.plungerPull>=1){run.plungerPull=1;run.plungerDir=-1;}
-else if(run.plungerPull<=0.22){run.plungerPull=0.22;run.plungerDir=1;}
-plungerFill.style.height=`${Math.round(run.plungerPull*100)}%`;
-}else{
-plungerFill.style.height='0%';
+function coolPegs(b,subDt){
+let live=false;
+for(const pid in b.pegCd){
+if(b.pegCd[pid]>0){b.pegCd[pid]=Math.max(0,b.pegCd[pid]-subDt);live=true;}
+}
+b.cdIdle=!live;
 }
 
-const spd=run.vs?1:run.speed;
-const subSteps=3*spd;
-const subDt=(dt*spd) / subSteps;
-let m=run.marble;
-const comboExtra=0;
-const slotW=(CHUTE_X-22) / 5;
-const boss=currentBoss();
-
-run.bulbTimer+=dt*(run.tulipOpen>0?10:3);
-if(run.gimmick)run.gimmick.t+=dt*3;
-updateBoardEv(dt*spd);
-if(run.tulipCd>0)run.tulipCd=Math.max(0,run.tulipCd-dt);
-if(run.gimmick){
-const gm=run.gimmick;
-gm.cd=Math.max(0,gm.cd-dt*spd);
-gm.drumFlash=Math.max(0,gm.drumFlash-dt*2.5);
-gm.gateFlash=Math.max(0,gm.gateFlash-dt*2.5);
-gm.vortexFlash=Math.max(0,gm.vortexFlash-dt*2.5);
-gm.neonFlash=Math.max(0,(gm.neonFlash||0)-dt*2.5);
-gm.ventFlash[0]=Math.max(0,gm.ventFlash[0]-dt*2.5);
-if(gm.steamFlash)gm.steamFlash=gm.steamFlash.map(x=>Math.max(0,x-dt*2.5));
-gm.ventFlash[1]=Math.max(0,gm.ventFlash[1]-dt*2.5);
-gm.fanFlash[0]=Math.max(0,gm.fanFlash[0]-dt*2.5);
-gm.fanFlash[1]=Math.max(0,gm.fanFlash[1]-dt*2.5);
-gm.prismFlash[0]=Math.max(0,gm.prismFlash[0]-dt*2.5);
-gm.prismFlash[1]=Math.max(0,gm.prismFlash[1]-dt*2.5);
-gm.gearFlash[0]=Math.max(0,gm.gearFlash[0]-dt*2.5);
-gm.gearFlash[1]=Math.max(0,gm.gearFlash[1]-dt*2.5);
-}
-
-run.movers.forEach(mv=>{
-mv.x+=mv.dir*mv.speed*dt*spd;
-if(mv.x>mv.maxX){mv.x=mv.maxX;mv.dir=-1;}
-if(mv.x<mv.minX){mv.x=mv.minX;mv.dir=1;}
-});
-
-for(let s=0;s<subSteps;s++){
-
+function ballPairs(){
 for(let i=0;i<run.balls.length;i++){
 for(let j=i+1;j<run.balls.length;j++){
 const a=run.balls[i];
@@ -23672,8 +23696,9 @@ const b=run.balls[j];
 if(!a.inPlay||!b.inPlay)continue;
 const dx=b.x-a.x;
 const dy=b.y-a.y;
-const d=Math.hypot(dx,dy);
 const minD=a.r+b.r;
+if(dx>=minD||dx<=-minD||dy>=minD||dy<=-minD)continue;
+const d=Math.hypot(dx,dy);
 if(d<minD&&d>0.01){
 const nx=dx / d;
 const ny=dy / d;
@@ -23691,71 +23716,8 @@ sfxBrassPin(4);
 }
 }
 }
-
-for(let i=run.balls.length-1;i>=0;i--){
-const b=run.balls[i];
-if(run.vs){
-run.vs.ctx=b.owner||0;
-m=vsMarble(run.vs.ctx);
-run.synergyActive=!!run.vs.syn[run.vs.ctx];
 }
-if(!b.inPlay){
-const pwr=b.launchPower||0.5;
-const railSpeed=1150+pwr*450;
-b.chuteDist=(b.chuteDist||0)+railSpeed*subDt;
-const straightLen=495;
-const archR=112;
-const archAngle=1.39;
-const archLen=archR*archAngle;
-if(b.chuteDist<straightLen){
-b.x=557;b.y=650-b.chuteDist;b.vx=0;b.vy=-railSpeed;
-}else if(b.chuteDist<straightLen+archLen){
-const ang=-(b.chuteDist-straightLen) / archR;
-b.x=(W-155)+Math.cos(ang)*archR;
-b.y=155+Math.sin(ang)*archR;
-b.vx=Math.sin(ang)*railSpeed;
-b.vy=-Math.cos(ang)*railSpeed;
-}else{
-const ex=getPlungerExit(pwr);
-b.inPlay=true;
-b.x=ex.x;
-b.y=ex.y;
-b.vx=ex.vx+(b.twinSpread||0);
-b.vy=ex.vy;
-}
-
-if(run.vs&&(b.owner||0)===0){b.x=VS_MIRROR-b.x;b.vx=-b.vx;}
-continue;
-}
-const mutGravScale=(run.mutator&&run.mutator.id==='lucky_wind')?0.92:(run.week&&run.week.rule.grav)||vsEv('grav',1);
-
-
-
-b.aliveT=(b.aliveT||0)+subDt;
-const tired=b.inPlay?Math.max(0,b.aliveT-25):0;
-b.vy+=680*(m.gravScale||1)*mutGravScale*(1+tired*0.35)*subDt;
-if(tired>0){
-const damp=Math.exp(-tired*0.08*subDt);
-b.vx*=damp;
-if(b.vy<0)b.vy*=damp;
-}
-
-if(!run.vs&&b.inPlay&&m.id!=='iron'&&bossWinds(boss)){
-b.vx+=bossWind()*210*subDt;
-}
-b.x+=b.vx*subDt;
-b.y+=b.vy*subDt;
-
-bounceDome(b);
-
-if(!b.inPlay&&b.x<CHUTE_X-b.r-4)b.inPlay=true;
-
-resolveSegmentCollision(b,CHUTE_X,145,CHUTE_X,H-22,0.78,'wood');
-if(b.inPlay)resolveSegmentCollision(b,CHUTE_X,22,CHUTE_X,145,0.8,'wood');
-
-if(!b.inPlay)continue;
-
-
+function gimmickBall(b,subDt){
 const rCh=run.gimmick?run.gimmick.ch:(run.stage.ch||0);
 if(b.gimmickCd>0)b.gimmickCd=Math.max(0,b.gimmickCd-subDt);
 if(rCh===0){
@@ -23867,7 +23829,7 @@ if(run.vs)run.gimmick.cd=2.6;
 b.gimmickUsed=true;
 run.gimmick.prismFlash[pIdx]=1;
 const mirrorRate=run.synergyActive?0.95:0.65;
-run.balls.push({
+run.balls.push(newBall({
 owner:b.owner||0,
 x:px+(pIdx===0?14:-14),y:py,
 vx:-b.vx*0.85+(pIdx===0?90:-90),vy:b.vy,
@@ -23876,7 +23838,7 @@ splitUsed:b.splitUsed,thin:true,wind:b.wind,mulHits:{...b.mulHits},hasRecycle:ru
 gimmickUsed:true,gatePassed:b.gatePassed,steamCount:0,mintBoost:b.mintBoost||1,
 inPlay:true,anchorX:px,anchorY:py,anchorTime:0,escapeCount:0,phaseTimer:0,
 pegCd:{},pegHits:{},trail:[]
-});
+}));
 spawnSpark(px,py,'#5bc0eb',8);
 addPopup(px,py-16,run.synergyActive?L('共鳴冰鏡 95%','共鳴氷鏡 95%','95% MIRROR!'):L('冰鏡分珠','氷鏡分裂','MIRROR SPLIT'),'#2d7fa3');
 sfxPinwheel();
@@ -23946,20 +23908,8 @@ sfxBrassPin(b.combos+4);
 }
 });
 }
-
-
-if(bossTaxes(boss)&&!b.taxed&&b.y>=400){
-b.taxed=true;
-b.taxDue=b.combos<TAX_HITS;
-if(b.inPlay)addPopup(b.x,b.y-14,b.taxDue?L('沒撞滿 −20%','足りない −20%','CAUGHT −20%'):L('放行','通ってよし','PASS'),b.taxDue?'#a82b24':'#1c5e48');
 }
-
-b.phaseTimer=Math.max(0,b.phaseTimer-subDt);
-for(const pid in b.pegCd){
-if(b.pegCd[pid]>0)b.pegCd[pid]=Math.max(0,b.pegCd[pid]-subDt);
-}
-
-
+function ballWalls(b,m,subDt,slotW,comboExtra){
 
 if(Math.hypot(b.x-b.anchorX,b.y-b.anchorY)>36){
 if(b.y>b.anchorY+30)b.escapeCount=0;
@@ -23983,12 +23933,8 @@ resolveSegmentCollision(b,50,405,22,470,1.05,'wood');
 resolveSegmentCollision(b,CHUTE_X,340,CHUTE_X-28,405,1.05,'wood');
 resolveSegmentCollision(b,CHUTE_X-28,405,CHUTE_X,470,1.05,'wood');
 
-run.stage.walls.forEach(([x1,y1,x2,y2])=>{
-resolveSegmentCollision(b,x1,y1,x2,y2,m.bounce,'wood',true);
-});
-run.movers.forEach(mv=>{
-resolveSegmentCollision(b,mv.x-mv.w / 2,mv.y,mv.x+mv.w / 2,mv.y,1.1,'wood');
-});
+for(const w of run.stage.walls)resolveSegmentCollision(b,w[0],w[1],w[2],w[3],m.bounce,'wood',true);
+for(const mv of run.movers)resolveSegmentCollision(b,mv.x-mv.w / 2,mv.y,mv.x+mv.w / 2,mv.y,1.1,'wood');
 
 for(let k=1;k<=4;k++){
 const dx=22+k*slotW;
@@ -24014,15 +23960,8 @@ sfxChinJara();
 collidePegs(b,m,subDt,comboExtra);
 if(run.boardEv)collideBoardEv(b);
 }
-
-
-if(!b.jpSlowTriggered&&b.vy>40&&b.y>H-150&&b.y<=H-52&&b.x>=22+slotW*2+6&&b.x<=22+slotW*3-6){
-b.jpSlowTriggered=true;
-run.feverFlash=Math.max(run.feverFlash||0,0.35);
 }
-
-
-if(b.y>H-48){
+function landBall(b,i,m,slotW,boss){
 const hadCash=run.cash;
 const slotIdx=Math.min(4,Math.max(0,Math.floor(((b.x-22) / (CHUTE_X-22))*5)));
 if(slotIdx===0||slotIdx===4){
@@ -24036,7 +23975,7 @@ spawnSpark(b.x,H-52,'#fde047',8);
 addPopup(b.x,H-74,L('護簧彈回!','ガード!','SAVED!'),'#c9973b');
 sfxPlungerLaunch(0.6);
 updatePlayHUD();
-continue;
+return;
 }
 }
 
@@ -24048,7 +23987,7 @@ b.vx=Math.sign((22+CHUTE_X) / 2-b.x)*120;
 spawnSpark(b.x,H-52,'#fde047',8);
 relicFire('tengu_uchiwa',b.x,H-120,L('吹回去！','あおぎ返し！','UP!'));
 sfxPlungerLaunch(0.6);
-continue;
+return;
 }
 const bloomed=!run.vs&&run.tulipOpen>0;
 let baseSlot=run.stage.slots[slotIdx];
@@ -24150,7 +24089,7 @@ b.steamCount=0;b.gionFanHits=0;b.totalFanHits=0;b.gearHits=0;b.jpSlowTriggered=f
 b.pegCd={};b.pegHits={};
 addPopup(popX,H-70,`${L('返魂重射','返魂再射','REBIRTH!')} +$${addB}`,'#1c5e48');
 sfxPlungerLaunch(0.7);
-continue;
+return;
 }
 
 if(slotIdx===2&&run.saisenPot>0){
@@ -24261,6 +24200,146 @@ if(best){run.bestShow={...best,t:-run.waveHold};run.waveHold+=BEST_SHOW;}
 else checkWaveAdvance();
 if(run&&!run.inDraft)runKeep();
 }
+
+function stepPhysics(dt){
+if(!run||run.gameOver)return;
+if(net&&net.role==='guest'&&run.vs){netGuestStep(dt);return;}
+
+if(bossIntroOpen||storyOpen)run.charging=false;
+if(run.charging){
+if(run.plungerPull<0.22){run.plungerPull=0.22;run.plungerDir=1;}
+run.plungerPull+=dt*0.38*(run.plungerDir||1);
+if(run.plungerPull>=1){run.plungerPull=1;run.plungerDir=-1;}
+else if(run.plungerPull<=0.22){run.plungerPull=0.22;run.plungerDir=1;}
+plungerFill.style.height=`${Math.round(run.plungerPull*100)}%`;
+}else{
+plungerFill.style.height='0%';
+}
+
+const spd=run.vs?1:run.speed;
+const subSteps=3*spd;
+const subDt=(dt*spd) / subSteps;
+let m=run.marble;
+const comboExtra=0;
+const slotW=(CHUTE_X-22) / 5;
+const boss=currentBoss();
+
+run.bulbTimer+=dt*(run.tulipOpen>0?10:3);
+if(run.gimmick)run.gimmick.t+=dt*3;
+updateBoardEv(dt*spd);
+if(run.tulipCd>0)run.tulipCd=Math.max(0,run.tulipCd-dt);
+if(run.gimmick){
+const gm=run.gimmick;
+gm.cd=Math.max(0,gm.cd-dt*spd);
+gm.drumFlash=Math.max(0,gm.drumFlash-dt*2.5);
+gm.gateFlash=Math.max(0,gm.gateFlash-dt*2.5);
+gm.vortexFlash=Math.max(0,gm.vortexFlash-dt*2.5);
+gm.neonFlash=Math.max(0,(gm.neonFlash||0)-dt*2.5);
+gm.ventFlash[0]=Math.max(0,gm.ventFlash[0]-dt*2.5);
+if(gm.steamFlash)gm.steamFlash=gm.steamFlash.map(x=>Math.max(0,x-dt*2.5));
+gm.ventFlash[1]=Math.max(0,gm.ventFlash[1]-dt*2.5);
+gm.fanFlash[0]=Math.max(0,gm.fanFlash[0]-dt*2.5);
+gm.fanFlash[1]=Math.max(0,gm.fanFlash[1]-dt*2.5);
+gm.prismFlash[0]=Math.max(0,gm.prismFlash[0]-dt*2.5);
+gm.prismFlash[1]=Math.max(0,gm.prismFlash[1]-dt*2.5);
+gm.gearFlash[0]=Math.max(0,gm.gearFlash[0]-dt*2.5);
+gm.gearFlash[1]=Math.max(0,gm.gearFlash[1]-dt*2.5);
+}
+
+run.movers.forEach(mv=>{
+mv.x+=mv.dir*mv.speed*dt*spd;
+if(mv.x>mv.maxX){mv.x=mv.maxX;mv.dir=-1;}
+if(mv.x<mv.minX){mv.x=mv.minX;mv.dir=1;}
+});
+
+for(let s=0;s<subSteps;s++){
+ballPairs();
+
+for(let i=run.balls.length-1;i>=0;i--){
+const b=run.balls[i];
+if(run.vs){
+run.vs.ctx=b.owner||0;
+m=vsMarble(run.vs.ctx);
+run.synergyActive=!!run.vs.syn[run.vs.ctx];
+}
+if(!b.inPlay){
+const pwr=b.launchPower||0.5;
+const railSpeed=1150+pwr*450;
+b.chuteDist=(b.chuteDist||0)+railSpeed*subDt;
+const straightLen=495;
+const archR=112;
+const archAngle=1.39;
+const archLen=archR*archAngle;
+if(b.chuteDist<straightLen){
+b.x=557;b.y=650-b.chuteDist;b.vx=0;b.vy=-railSpeed;
+}else if(b.chuteDist<straightLen+archLen){
+const ang=-(b.chuteDist-straightLen) / archR;
+b.x=(W-155)+Math.cos(ang)*archR;
+b.y=155+Math.sin(ang)*archR;
+b.vx=Math.sin(ang)*railSpeed;
+b.vy=-Math.cos(ang)*railSpeed;
+}else{
+const ex=getPlungerExit(pwr);
+b.inPlay=true;
+b.x=ex.x;
+b.y=ex.y;
+b.vx=ex.vx+(b.twinSpread||0);
+b.vy=ex.vy;
+}
+
+if(run.vs&&(b.owner||0)===0){b.x=VS_MIRROR-b.x;b.vx=-b.vx;}
+continue;
+}
+const mutGravScale=(run.mutator&&run.mutator.id==='lucky_wind')?0.92:(run.week&&run.week.rule.grav)||vsEv('grav',1);
+
+
+
+b.aliveT=(b.aliveT||0)+subDt;
+const tired=b.inPlay?Math.max(0,b.aliveT-25):0;
+b.vy+=680*(m.gravScale||1)*mutGravScale*(1+tired*0.35)*subDt;
+if(tired>0){
+const damp=Math.exp(-tired*0.08*subDt);
+b.vx*=damp;
+if(b.vy<0)b.vy*=damp;
+}
+
+if(!run.vs&&b.inPlay&&m.id!=='iron'&&bossWinds(boss)){
+b.vx+=bossWind()*210*subDt;
+}
+b.x+=b.vx*subDt;
+b.y+=b.vy*subDt;
+
+bounceDome(b);
+
+if(!b.inPlay&&b.x<CHUTE_X-b.r-4)b.inPlay=true;
+
+resolveSegmentCollision(b,CHUTE_X,145,CHUTE_X,H-22,0.78,'wood');
+if(b.inPlay)resolveSegmentCollision(b,CHUTE_X,22,CHUTE_X,145,0.8,'wood');
+
+if(!b.inPlay)continue;
+
+gimmickBall(b,subDt);
+
+
+if(bossTaxes(boss)&&!b.taxed&&b.y>=400){
+b.taxed=true;
+b.taxDue=b.combos<TAX_HITS;
+if(b.inPlay)addPopup(b.x,b.y-14,b.taxDue?L('沒撞滿 −20%','足りない −20%','CAUGHT −20%'):L('放行','通ってよし','PASS'),b.taxDue?'#a82b24':'#1c5e48');
+}
+
+b.phaseTimer=Math.max(0,b.phaseTimer-subDt);
+if(!b.cdIdle)coolPegs(b,subDt);
+
+ballWalls(b,m,subDt,slotW,comboExtra);
+
+
+if(!b.jpSlowTriggered&&b.vy>40&&b.y>H-150&&b.y<=H-52&&b.x>=22+slotW*2+6&&b.x<=22+slotW*3-6){
+b.jpSlowTriggered=true;
+run.feverFlash=Math.max(run.feverFlash||0,0.35);
+}
+
+
+if(b.y>H-48)landBall(b,i,m,slotW,boss);
 }
 }
 
@@ -25547,6 +25626,7 @@ let storyFrames=0;
 function loop(now){
 const raw=Math.min(0.1,(now-last) / 1000),dt=Math.min(0.04,raw);
 last=now;
+sfxTick+=1;
 const paused=soloPaused();
 if(paused&&run.charging)run.charging=false;
 if(run&&!gameView.classList.contains('hidden')){
