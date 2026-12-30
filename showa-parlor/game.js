@@ -6779,6 +6779,18 @@ c.beginPath();c.arc(p.x*sx,p.y*sy,p.type==='pin'?1.1*k:2.2*k,0,Math.PI*2);c.fill
 }
 
 
+
+const rackArts={};
+function rackArt(m){
+if(globalThis.__SHOWA_HEADLESS)return'';
+if(!rackArts[m.id]){
+const cv=document.createElement('canvas'),c=cv.getContext('2d');
+cv.width=cv.height=60;c.scale(3,3);
+drawMarbleShowa(c,m,10,10,8.4);
+rackArts[m.id]=`url(${cv.toDataURL()})`;
+}
+return rackArts[m.id];
+}
 function fitRelics(from){
 const old=relicStrip.querySelector('.relic-more');
 if(old)old.remove();
@@ -6794,6 +6806,7 @@ if(relicStrip.scrollWidth<=room+1)return;
 const gap=7,wide=chips.map(c=>c.offsetWidth+gap),left=room-32;
 let end=from,used=0;
 while(end<chips.length&&(end===from||used+wide[end]-gap<=left-gap))used+=wide[end++];
+if(end-from>=chips.length)return;
 chips.forEach((c,i)=>{if(i<from||i>=end)c.style.display='none';});
 const more=document.createElement('button');
 more.type='button';more.className='relic-chip relic-more';
@@ -7987,6 +8000,7 @@ const d=window.SHOWA_TITLE&&window.SHOWA_TITLE.desk,st=document.documentElement.
 if(!d||!d.nine||globalThis.__SHOWA_HEADLESS||st.getPropertyValue('--brush'))return;
 st.setProperty('--brush',d.nine('#29211f',10,4.2));
 st.setProperty('--brush-s',d.nine('#29211f',8,3.2));
+st.setProperty('--brush-r',d.nine('#ff7d6a',8,6));
 }
 function hubEnter(){
 brushVars();
@@ -14412,7 +14426,7 @@ if(marbleRack.dataset.col!==run.marble.id){marbleRack.dataset.col=run.marble.id;
 for(let i=marbleRack.children.length;i<run.dropsLeft;i++){
 const dot=document.createElement('span');
 dot.className='rack-coin';
-dot.style.background=run.marble.baseCol;
+dot.style.backgroundImage=rackArt(run.marble);
 marbleRack.appendChild(dot);
 }
 
