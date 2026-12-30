@@ -14928,7 +14928,7 @@ picks.push(restPool.shift());
 }
 
 if(soloExtras()){
-picks.filter(x=>x.key!=='plank'&&!(x.kind==='relic'&&relicLv(x.relic.id)>=2))
+picks.filter(x=>x.key!=='plank'&&x.kind!=='wild_golden_rain'&&!(x.kind==='relic'&&relicLv(x.relic.id)>=2))
 .sort(()=>Math.random()-0.5).slice(0,upg('draftSlots')).forEach(x=>{
 x.gold=true;
 if(x.amt)x.amt*=2;
