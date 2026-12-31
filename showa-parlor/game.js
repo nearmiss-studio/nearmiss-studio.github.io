@@ -10131,7 +10131,7 @@ L('「打到帳單的錢，就上車吧！」','「請求の分まで打てた�
 }
 function openBillTier(st){
 const got=stageSeal(st.id),ch=st.ch||0,cr=VS_COS.crest.find(x=>x.sealTri===ch),nm=regionShort(ch),fee=stageEntryFee(st);
-const top=tiersOf(st)[3].name,rc=REGION_CHARMS[regionCharmOf(ch)],three=STAGES.filter(x=>x.ch===ch),count=t=>three.filter(x=>stageSeal(x.id)>=t).length;
+const top=tiersOf(st)[3].name,mid=tiersOf(st)[2].name,rc=REGION_CHARMS[regionCharmOf(ch)],three=STAGES.filter(x=>x.ch===ch),count=t=>three.filter(x=>stageSeal(x.id)>=t).length;
 const row=i=>{
 const t=tiersOf(st)[i],ok=billTierCan(st.id,i),last=Math.round(st.bills[st.bills.length-1]*t.mult);
 return`<button type="button" class="tier-row${i<=got?' got':''}" data-tier="${i}" ${ok?'':'disabled'}><i>${L(...t.seal)}</i>
@@ -10142,7 +10142,7 @@ openModeSheet({
 title:L('加倍帳單','倍の請求','Raised Bills'),
 sheet:()=>({
 raw:`<h3 class="tier-name">${escHtml(stageTitle(st))}</h3>${[1,2,3].map(row).join('')}
-          ${cr?`<div class="tier-goal"><span>${L(`${nm} 3 關都「參倍」`,`${nm}3台とも「参倍」`,`All 3 in ${nm} at x3`)} <u>${count(2)}/3</u></span><b>${L(`名札花紋「${cr.zh}」`,`名札の紋「${cr.ja}」`,`${cr.en} plate crest`)}</b></div>`:''}
+          ${cr?`<div class="tier-goal"><span>${L(`${nm} 3 關都「${mid[0]}」`,`${nm}3台とも「${mid[1]}」`,`All 3 in ${nm} at ${mid[2]}`)} <u>${count(2)}/3</u></span><b>${L(`名札花紋「${cr.zh}」`,`名札の紋「${cr.ja}」`,`${cr.en} plate crest`)}</b></div>`:''}
           <div class="tier-goal"><span>${L(`${nm} 3 關都「${top[0]}」`,`${nm}3台とも「${top[1]}」`,`All 3 in ${nm} at ${top[2]}`)} <u>${count(3)}/3</u></span><b>${rc?L(`御守「${rc.zh}」`,`御守「${rc.ja}」`,rc.en):L('頭銜變金色','称号が金色に','Gold title')}</b></div>`,
 buttons:[]
 })
@@ -12816,8 +12816,9 @@ const BILL_TIERS=[null,
 ];
 
 const PLUM=[['梅','梅','I'],['竹','竹','II'],['松','松','III']],plumSet=ms=>[null,...ms.map((mult,i)=>({mult,name:PLUM[i],seal:PLUM[i]}))];
-const BILL_TIERS_LATE={8:plumSet([1.5,2,3]),9:plumSet([1.2,1.5,2])};
-const tiersOf=st=>BILL_TIERS_LATE[st.ch||0]||BILL_TIERS;
+
+const BILL_TIERS_CH={2:plumSet([5,12,30]),3:plumSet([3,5,8]),8:plumSet([1.5,2,3]),9:plumSet([1.2,1.5,2])},BILL_TIERS_ID={9:plumSet([4,10,20])};
+const tiersOf=st=>BILL_TIERS_ID[st.id]||BILL_TIERS_CH[st.ch||0]||BILL_TIERS;
 const BILL_TIER_STAGES=30;
 const stageSeal=id=>Math.min(3,Number((save.stageSeals||{})[id])||0);
 const billTierCan=(id,tier)=>id<BILL_TIER_STAGES&&tier>=1&&tier<=3&&featureOn('double')&&(save.clearedStages||[]).includes(id)&&stageSeal(id)>=tier-1;
@@ -19382,7 +19383,7 @@ return cv;
 
 function lookHow(it){
 if(it.region!=null)return L(`制霸「${regionShort(it.region)}」3 關送`,`「${regionShort(it.region)}」3台制覇で進呈`,`Clear all 3 in ${regionShort(it.region)}`);
-if(it.sealTri!=null)return L(`${regionShort(it.sealTri)} 3 關都過「參倍」送`,`${regionShort(it.sealTri)}3台すべて「参倍」で進呈`,`Beat all 3 in ${regionShort(it.sealTri)} at x3`);
+if(it.sealTri!=null){const mid=tiersOf({ch:it.sealTri})[2].name;return L(`${regionShort(it.sealTri)} 3 關都過「${mid[0]}」送`,`${regionShort(it.sealTri)}3台すべて「${mid[1]}」で進呈`,`Beat all 3 in ${regionShort(it.sealTri)} at ${mid[2]}`);}
 if(it.sealMax!=null){const top=tiersOf({ch:it.sealMax})[3].name;return L(`${regionShort(it.sealMax)} 3 關都過「${top[0]}」送`,`${regionShort(it.sealMax)}3台すべて「${top[1]}」で進呈`,`Beat all 3 in ${regionShort(it.sealMax)} at ${top[2]}`);}
 if(it.ym&&(it.stier>6||it.ym!==passSeason().id)){
 const[y,m]=it.ym.split('-'),t=SEASON_TITLE[it.stier],mn=PASS_MONTHS[m-1];
