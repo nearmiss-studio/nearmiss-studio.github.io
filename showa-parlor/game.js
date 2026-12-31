@@ -4861,7 +4861,7 @@ if(hit)fdText(c,'$$$',168,36,30);
 double(c,s){
 const t=s%3.6,n=Math.min(3,Math.floor(t / 0.9)+1),k=t%0.9;
 c.fillStyle='#eae3d0';c.strokeStyle='#29211f';c.lineWidth=3;c.fillRect(54,18,192,134);c.strokeRect(54,18,192,134);
-fdText(c,`$${(400*BILL_TIERS[n].mult).toLocaleString()}`,150,50,30,'#29211f');
+fdText(c,`$${(400*tiersOf({ch:1})[n].mult).toLocaleString()}`,150,50,30,'#29211f');
 [1,2,3].forEach((z,i)=>{
 const x=94+i*56,on=i<n,pop=on&&i===n-1&&t<2.7?1+0.6*Math.max(0,1-k / 0.18):1;
 c.save();c.translate(x,112);c.scale(pop,pop);
@@ -9176,7 +9176,7 @@ const mcOwn=mainCharmsOwned().concat(regionCharmsOwned()),found=save.discoveredR
 const items=bookKind==='charm'
 ?Object.keys(MAIN_CHARMS).concat(Object.keys(REGION_CHARMS)).map(id=>{
 const ch=charmDef(id),own=mcOwn.includes(id);
-const how=REGION_CHARMS[id]?L(`${regionShort(ch.ch)} 3 關都「極」`,`${regionShort(ch.ch)}3台とも「極」`,`All 3 in ${regionShort(ch.ch)} at x4`):L('商店的酉市熊手','ショップの熊手','Lucky Rake in the shop');
+const how=REGION_CHARMS[id]?L(`${regionShort(ch.ch)} 3 關都「松」`,`${regionShort(ch.ch)}3台とも「松」`,`All 3 in ${regionShort(ch.ch)} at III`):L('商店的酉市熊手','ショップの熊手','Lucky Rake in the shop');
 return{id,own,name:L(ch.zh,ch.ja,ch.en),say:L(...ch.desc(ch.val)),how:own?'':how};
 })
 :RELICS.slice().sort((x,y)=>found.includes(y.id)-found.includes(x.id)).map(rel=>{
@@ -10097,7 +10097,7 @@ return`<div class="kit-row on"><canvas data-kit="${id}" width="96" height="96"><
 openModeSheet({
 title:L('主線御守','ステージ御守','Stage Charms'),
 sheet:()=>({
-raw:(!FULL_TEST&&!featureOn('double')?'':`<p class="kit-how"><span>${L('一區 3 關都蓋「極」送 1 個','1地域3台とも「極」で1個','x4 on all 3 stages of a region')}</span><b>${on.length}/${REGION_CHARM_MAX}</b></p>${Object.keys(REGION_CHARMS).map(row).join('')}`)+autoKit().map(autoRow).join(''),
+raw:(!FULL_TEST&&!featureOn('double')?'':`<p class="kit-how"><span>${L('一區 3 關都蓋「松」送 1 個','1地域3台とも「松」で1個','Seal III on all 3 stages of a region')}</span><b>${on.length}/${REGION_CHARM_MAX}</b></p>${Object.keys(REGION_CHARMS).map(row).join('')}`)+autoKit().map(autoRow).join(''),
 buttons:[]
 })
 });
@@ -12809,15 +12809,11 @@ return true;
 
 
 
-const BILL_TIERS=[null,
-{mult:2,name:['倍','倍','x2'],seal:['倍','倍','×2']},
-{mult:3,name:['參倍','参倍','x3'],seal:['參','参','×3']},
-{mult:4,name:['極','極','x4'],seal:['極','極','×4']}
-];
 
 const PLUM=[['梅','梅','I'],['竹','竹','II'],['松','松','III']],plumSet=ms=>[null,...ms.map((mult,i)=>({mult,name:PLUM[i],seal:PLUM[i]}))];
-
-const BILL_TIERS_CH={2:plumSet([5,12,30]),3:plumSet([3,5,8]),8:plumSet([1.5,2,3]),9:plumSet([1.2,1.5,2])},BILL_TIERS_ID={9:plumSet([4,10,20])};
+const BILL_TIERS=plumSet([2,3,4]);
+const BILL_TIERS_CH={0:plumSet([10,30,80]),1:plumSet([5,15,40]),2:plumSet([5,12,30]),3:plumSet([3,5,8]),8:plumSet([1.5,2,3]),9:plumSet([1.2,1.5,2])};
+const BILL_TIERS_ID={9:plumSet([4,10,20])};
 const tiersOf=st=>BILL_TIERS_ID[st.id]||BILL_TIERS_CH[st.ch||0]||BILL_TIERS;
 const BILL_TIER_STAGES=30;
 const stageSeal=id=>Math.min(3,Number((save.stageSeals||{})[id])||0);
@@ -14351,7 +14347,7 @@ const HUB_TOURS=[
 {target:'.region-nav-bar',title:L('左右箭頭，換地區','左右の矢印で地域を替える','Arrows switch regions'),body:''}
 ]},
 {id:'double',when:()=>onRegion()&&featureOn('double'),steps:()=>[
-{target:'.tix-seals',title:L('打過的關，可以加倍帳單','クリア済みの台は、倍の請求に挑める','Raise the bills on cleared stages'),body:L('過了就蓋一個朱印\n一區三關都蓋到「極」，送地區御守','クリアで朱印を1つ\n3台すべて「極」で地域のお守り','Each win stamps a red seal\nMax all three for a region charm')}
+{target:'.tix-seals',title:L('打過的關，可以加倍帳單','クリア済みの台は、倍の請求に挑める','Raise the bills on cleared stages'),body:L('過了就蓋一個朱印\n一區三關都蓋到「松」，送地區御守','クリアで朱印を1つ\n3台すべて「松」で地域のお守り','Each win stamps a red seal\nMax all three for a region charm')}
 ]},
 {id:'upgrades',when:()=>activeTab==='shop'&&shopView==='upgrades',steps:()=>[
 {target:'.gwall-board',title:L('挑一顆齒輪','歯車を1つ選ぶ','Pick a gear'),body:''},
