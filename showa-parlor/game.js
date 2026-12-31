@@ -2813,9 +2813,14 @@ const sr=ac.sampleRate,last=Math.max(...spec.hits.map(h=>h[0]));
 const ring=Math.max(0.1,...spec.modes.map(m=>m[1]))*1.5;
 const n=Math.ceil(sr*Math.max(last+ring,spec.roll?0.34:0)+sr*0.03);
 const d=new Float32Array(n);
-const add=(t0,f,t60,a)=>{
+const add=(t0,f,t60,a,own)=>{
 if(f>sr*0.45||a<0.0005)return;
 const s=Math.floor(t0*sr),m=Math.min(n-s,Math.ceil(t60*1.5*sr)),k=-6.9 / (t60*sr),w=Math.PI*2*f / sr;
+if(own&&(spec.bend||spec.wob)){
+const[bd,bt]=spec.bend||[0,1];
+for(let i=0,ph=0;i<m;i++){const x=i / sr;ph+=w*(1+bd*Math.exp(-x / bt))*(spec.wob?1+0.035*Math.sin(x*Math.PI*2*spec.wob):1);d[s+i]+=Math.sin(ph)*a*Math.exp(k*i);}
+return;
+}
 
 const cr=Math.cos(w)*Math.exp(k),ci=Math.sin(w)*Math.exp(k);
 for(let i=0,x=a,y=0;i<m;i++){d[s+i]+=y;const nx=x*cr-y*ci;y=x*ci+y*cr;x=nx;}
@@ -2824,8 +2829,8 @@ for(let i=0,x=a,y=0;i<m;i++){d[s+i]+=y;const nx=x*cr-y*ci;y=x*ci+y*cr;x=nx;}
 const dull=f=>1 / (1+Math.pow(f*spec.soft / 1000*1.6,2));
 spec.hits.forEach(([t,v,p=1])=>{
 spec.modes.forEach(([f,dec,a])=>{
-add(t,f*p,dec,a*v*dull(f));
-add(t,f*p*1.0023,dec*0.8,a*v*0.35*dull(f));
+add(t,f*p,dec,a*v*dull(f),true);
+add(t,f*p*1.0023,dec*0.8,a*v*0.35*dull(f),true);
 });
 WOOD_BOX.forEach(([f,dec,a])=>add(t,f*(0.97+Math.random()*0.06),dec,a*v*spec.wood*0.55));
 const s=Math.floor(t*sr),m=Math.min(n-s,Math.floor(sr*0.006));
@@ -2855,7 +2860,7 @@ return(hitBufs[key]=buf);
 
 function warmHits(){
 if(globalThis.__SHOWA_HEADLESS||!save.settings.sfx||!audioCtx)return;
-const list=[['launch',LAUNCH_HIT],['bell',BELL_HAND],['taiko',DRUM_TAIKO]],d=new Date();
+const list=[['launch',LAUNCH_HIT],['bell',BELL_HAND],['taiko',DRUM_TAIKO],...Object.keys(PART_HIT).map(k=>['p:'+k,PART_HIT[k][1]])],d=new Date();
 if(d.getMonth()===11&&d.getDate()===31)list.push(['joya',BELL_JOYA]);
 let c=0;
 const next=()=>{
@@ -2872,6 +2877,36 @@ function playHit(ac,key,spec,vol,when=0,rate=1){
 const s=ac.createBufferSource(),g=ac.createGain();
 s.buffer=hitBuffer(ac,key,spec);s.playbackRate.value=rate;g.gain.value=vol;
 s.connect(g);g.connect(ac.destination);s.start(when||ac.currentTime);
+}
+const PART_VOL=0.6;
+
+const PART_HIT={
+gold:[0.27,{modes:[[1460,0.24,1],[2345,0.2,0.85],[3905,0.13,0.6],[5680,0.08,0.4]],hits:[[0,1]],soft:0.06,wood:0.3,grit:0.3}],
+senryo:[0.27,{modes:[[1130,0.34,1],[1980,0.28,0.85],[3260,0.2,0.6],[4870,0.12,0.45],[6900,0.07,0.25]],hits:[[0,1],[0.05,0.6,1.07],[0.095,0.4,1.13]],soft:0.06,wood:0.4,grit:0.35}],
+mult:[0.42,{modes:[[172,0.17,1],[274,0.12,0.7],[368,0.09,0.5],[610,0.05,0.35]],hits:[[0,1]],bend:[0.22,0.03],soft:0.4,wood:0.3,grit:0.5}],
+raiko:[0.36,{modes:[[88,0.34,1],[141,0.25,0.8],[189,0.18,0.6],[288,0.11,0.4]],hits:[[0,1],[0.1,0.6,1.04]],bend:[0.25,0.04],soft:0.5,wood:0.35,grit:0.7}],
+split:[0.27,{modes:[[523,0.2,1],[2050,0.05,0.3]],hits:[[0,0.8],[0.065,0.85,1.25],[0.13,1,1.5]],soft:0.2,wood:0.12,grit:0.08}],
+piggy:[0.34,{modes:[[318,0.17,1],[742,0.1,0.6],[1290,0.06,0.4],[2110,0.03,0.25]],hits:[[0,1],[0.12,0.3,0.97]],soft:0.2,wood:0.35,grit:0.35}],
+magnet:[0.26,{modes:[[540,0.07,1],[1215,0.09,0.8],[2480,0.07,0.6],[4020,0.04,0.35]],hits:[[0,0.35,1.2],[0.045,1]],soft:0.1,wood:0.7,grit:0.4}],
+recycle:[0.27,{modes:[[245,0.26,1],[492,0.22,0.75],[741,0.16,0.5],[1480,0.08,0.3]],hits:[[0,1]],bend:[-0.42,0.11],wob:26,soft:0.12,wood:0.35,grit:0.35}],
+gong:[0.22,{modes:[[196,0.8,0.8],[311,0.72,1],[467,0.6,0.8],[702,0.48,0.6],[1088,0.36,0.4],[1690,0.22,0.25]],hits:[[0,1]],soft:0.32,wood:0.05,grit:0.25}],
+abacus:[0.3,{modes:[[740,0.08,1],[2042.3999999999999,0.04,0.4],[3996.0000000000005,0.02,0.15]],hits:[[0,0.7,1.12],[0.07,1]],soft:0.15,wood:0.4,grit:0.12}],
+fan:[0.34,{modes:[[470,0.06,1],[1297.1999999999998,0.03,0.4],[2538,0.015,0.15]],hits:[[0,0.35,1.3],[0.022,1]],soft:0.14,wood:0.6,grit:0.3}],
+torii:[0.33,{modes:[[1080,0.05,1],[1870,0.038,0.8],[3240,0.022,0.5]],hits:[[0,0.75],[0.105,1,1.02]],soft:0.09,wood:0.55,grit:0.3}],
+omikuji:[0.17,{modes:[[1180,0.24,1],[1765,0.2,0.6],[2950,0.12,0.3]],hits:[[0,0.8],[0.09,0.6,1.12],[0.17,1,0.94]],soft:0.12,wood:0.1,grit:0.1}],
+saisen:[0.32,{modes:[[2050,0.1,1],[3380,0.08,0.7],[5100,0.05,0.4]],hits:[[0,1],[0.082,0.55,0.96],[0.14,0.4,1.03]],soft:0.06,wood:1.5,grit:0.3}],
+dohyo:[0.5,{modes:[[104,0.09,1],[187,0.06,0.7],[330,0.035,0.35]],hits:[[0,1]],bend:[0.3,0.025],soft:0.6,wood:0.25,grit:1}],
+lantern:[0.17,{modes:[[2480,0.4,1],[2494,0.36,0.5],[5210,0.2,0.35],[7050,0.1,0.2]],hits:[[0,1]],soft:0.07,wood:0.05,grit:0.12}]
+};
+let partRing=[];
+function sfxPart(type,combo=0){
+if(!PART_HIT[type]||!save.settings.sfx||sfxScale()<=0)return;
+try{
+const ac=getAudio(),t=ac.currentTime;partRing=partRing.filter(q=>t-q[1]<0.12);
+if(partRing.length>=4||partRing.some(q=>q[0]===type&&t-q[1]<0.05))return;
+partRing.push([type,t]);
+playHit(ac,'p:'+type,PART_HIT[type][1],PART_HIT[type][0]*PART_VOL*sfxScale()*(1-partRing.length*0.1),0,1+Math.min(12,combo)*0.005);
+}catch(_){}
 }
 function sfxPlungerLaunch(power){
 if(!save.settings.sfx||sfxScale()<=0)return;
@@ -23013,8 +23048,7 @@ const mv=mulStep(b,tm);
 b.val=Math.min(9999,Math.round(b.val*mv));
 addPopup(p.x,p.y,`${L('鳥居','鳥居','TORII')} x${mv}`,'#a82b24');
 }
-sfxBrassPin(b.combos+4);
-partFx(p);
+partFx(p,b.combos);
 partLink(b,p);
 payCredit(mk,b,p);
 updatePlayHUD();
@@ -23198,7 +23232,6 @@ const add=Math.round(45*starMul);
 b.val=Math.min(9999,b.val+add);
 if(brB(p))addRunCash(Math.round(14*starMul));
 addPopup(p.x,p.y,`+${add}`,'#a82b24');
-sfxBrassPin(b.combos+5);
 }else if(p.type==='raiko'){
 const multVal=goldMul(p,raikoMul()[p.level===3?(brA(p)?3:2):p.level===2?1:0]);
 if(!soloExtras()||mulOnce(b,p)){
@@ -23206,13 +23239,11 @@ const mv=mulStep(b,multVal);
 b.val=Math.min(9999,Math.round(b.val*mv));
 addPopup(p.x,p.y,mv>multVal?L(`第${Object.keys(b.mulHits).length}面 x${mv}`,`${Object.keys(b.mulHits).length}面目 x${mv}`,`#${Object.keys(b.mulHits).length} x${mv}`):`x${mv}`,'#a82b24');
 }
-sfxWoodThud();
 }else if(p.type==='gold'){
 const add=Math.round(18*starMul);
 b.val=Math.min(9999,b.val+add);
 if(brB(p))addRunCash(Math.round(14*starMul));
 addPopup(p.x,p.y,`+${add}`,'#a82b24');
-sfxBrassPin(b.combos+3);
 }else if(p.type==='mult'){
 const multVal=goldMul(p,drumMul(p));
 
@@ -23221,7 +23252,6 @@ const mv=mulStep(b,multVal);
 b.val=Math.min(9999,Math.round(b.val*mv));
 addPopup(p.x,p.y,mv>multVal?L(`第${Object.keys(b.mulHits).length}面 x${mv}`,`${Object.keys(b.mulHits).length}面目 x${mv}`,`#${Object.keys(b.mulHits).length} x${mv}`):`x${mv}`,'#a82b24');
 }
-sfxWoodThud();
 }else if(p.type==='magnet'){
 const rtLv=relicLv('red_thread'),mv=soloExtras()&&!rtLv?Math.round(MAG_VAL*starMul):0;
 b.val=Math.min(9999,b.val+mv);
@@ -23237,7 +23267,6 @@ const g=mv||Math.round(8*starMul);
 if(!mv)addRunCash(g);
 addPopup(p.x,p.y,`+${g}`,'#255c8a');
 }
-sfxBrassPin(b.combos);
 }else if(p.type==='recycle'){
 const charges=(p.level>=2?2:1)+(brB(p)?1:0);
 const bonus=Math.round((p.level===3?45:p.level===2?25:10)*(p.gold?GOLD_MUL:1)*(brA(p)?1.5:1));
@@ -23246,10 +23275,8 @@ b.recycleLeft=Math.max(b.recycleLeft||0,charges-(b.recycleUsed||0));
 b.recycleBonus=Math.max(b.recycleBonus||0,bonus);
 b.hasRecycle=b.recycleLeft>0;
 addPopup(p.x,p.y,p.level>=2?`${L('返魂×','返魂×','RECYCLE×')}${b.recycleLeft}`:L('返魂','返魂','RECYCLE'),'#1c5e48');
-sfxBrassPin(b.combos+2);
 }else if(p.type==='gong'){
 p.hits+=1;
-sfxWoodThud();
 const deLv=relicLv('daruma_eye');
 const req=Math.max(1,(deLv>=2?2:deLv===1?3:4)-(brB(p)?1:0));
 if(p.hits>=req){
@@ -23263,7 +23290,6 @@ sfxChinJara();
 }
 }else if(p.type==='piggy'){
 p.hits+=1;
-sfxBrassPin(b.combos);
 const deLv=relicLv('daruma_eye');
 const req=Math.max(1,(deLv>=2?1:deLv===1?2:3)-(brB(p)?1:0));
 if(p.hits>=req){
@@ -23280,7 +23306,6 @@ sfxChinJara();
 const add=Math.round(4*Math.min(brB(p)?20:12,b.combos)*starMul);
 b.val=Math.min(9999,b.val+add);
 addPopup(p.x,p.y,`${L('算盤+','算盤+','ABACUS+')}${add}`,'#5c3419');
-sfxBrassPin(b.combos);
 }else if(p.type==='fan'){
 if((b.totalFanHits||0)<(brB(p)?5:3)){
 b.totalFanHits=(b.totalFanHits||0)+1;
@@ -23290,7 +23315,6 @@ b.vx+=(simRand()-0.5)*110;
 const add=Math.round(20*starMul);
 b.val=Math.min(9999,b.val+add);
 addPopup(p.x,p.y,`${L('順風+','順風+','WIND+')}${add}`,'#a82b24');
-sfxPinwheel();
 }else if(p.type==='omikuji'){
 const roll=simRand();
 const lots=sameParts('omikuji'),great=(p.level===3?0.42:p.level===2?0.36:0.30)+OMI_STEP*(lots-1);
@@ -23303,7 +23327,6 @@ sfxChinJara();
 const add=Math.round(soloExtras()?Math.min(25*starMul,b.val*OMI_CAP):25*starMul);
 b.val=Math.min(9999,b.val+add);
 addPopup(p.x,p.y,`${L('吉','吉','GOOD')} +${add}`,'#1c5e48');
-sfxBrassPin(b.combos+2);
 }else{
 b.val=Math.max(1,Math.round(b.val*0.7));
 addPopup(p.x,p.y,L('凶 x0.7','凶 x0.7','BAD x0.7'),'#5c3419');
@@ -23313,7 +23336,6 @@ sfxWoodThud();
 const dep=Math.max(1,Math.round((soloExtras()?b.val*POT_VAL:40)*starMul*saisenBoxes()));
 run.saisenPot=(run.saisenPot||0)+dep;
 addPopup(p.x,p.y,`${L('存','貯','BANK')} +$${dep}`,'#5c3419');
-sfxBrassPin(b.combos+1);
 }else if(p.type==='dohyo'){
 const mid=(22+CHUTE_X) / 2;
 
@@ -23324,14 +23346,12 @@ if(brA(p))b.dohyoA=true;
 if(brB(p))b.val=Math.min(9999,b.val+30);
 addRunCash(Math.round(5*starMul));
 addPopup(p.x,p.y,L('押し出し','押し出し','PUSH'),'#5c3419');
-sfxWoodThud();
 }else if(p.type==='lantern'){
 const gain=Math.round((12+p.charge)*starMul);
 (soloExtras()?run.pegs.filter(q=>q.type==='lantern'):[p]).forEach(q=>{q.charge=Math.min(brB(q)?150:90,(q.charge||0)+6);});
 addRunCash(gain);
 if(soloExtras())b.val=Math.min(9999,b.val+Math.round(Math.min(gain*LAMP_VAL,b.val*LAMP_CAP)));
 addPopup(p.x,p.y,`${L('點燈+$','点灯+$','LANTERN+$')}${gain}`,'#c8342b');
-sfxBrassPin(b.combos+1);
 }else if(p.type==='split'&&!b.splitUsed&&run.balls.length<24){
 b.splitUsed=true;
 b.thin=b.wind=true;
@@ -23362,15 +23382,13 @@ if(p.level>=3){
 run.hitStop=Math.max(run.hitStop||0,0.038);
 triggerHaptic([15,20,28]);
 }
-sfxPinwheel();
 }else if(p.type==='split'&&(b.pegHits[p.id]||0)===1){
 
 const add=Math.max(1,Math.round(soloExtras()?Math.min(PINWHEEL_WIND*starMul,b.val*WIND_CAP):PINWHEEL_WIND*starMul));
 b.val=Math.min(9999,b.val+add);
 addPopup(p.x,p.y,`${L('順風+','追い風+','WIND+')}${add}`,'#1f5e63');
-sfxPinwheel();
 }
-partFx(p);
+partFx(p,b.combos);
 partLink(b,p);
 payCredit(mk,b,p);
 updatePlayHUD();
@@ -23919,7 +23937,8 @@ c.globalAlpha=1;
 
 const PART_FX_SEC=0.42,PART_FX_MAX=8;
 let partHits=[];
-function partFx(p){
+function partFx(p,combo){
+sfxPart(p.type,combo);
 if(!PART_FX[p.type])return;
 partHits=partHits.filter(h=>h.id!==p.id);
 partHits.push({id:p.id,k:p.type,x:p.x,y:p.y,r:p.r,t:0});
