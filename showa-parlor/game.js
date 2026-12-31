@@ -211,8 +211,10 @@ return((t^(t>>>14))>>>0) / 4294967296;
 
 
 const FULL_TEST= /[?&]full=1(&|$)/.test(location.search||'');
-const SAVE_KEY=FULL_TEST?'pinball_mint_showa_fulltest':'pinball_mint_showa_v6';
-const OLD_SAVE_KEY=FULL_TEST?'pinball_mint_showa_fulltest_old':'pinball_mint_showa_v5';
+const LAMP_TRY=!FULL_TEST&& /[?&]lantern=1(&|$)/.test(location.search||'');
+const REAL_SAVE_KEY=FULL_TEST?'pinball_mint_showa_fulltest':'pinball_mint_showa_v6';
+const SAVE_KEY=LAMP_TRY?'pinball_mint_showa_lantern':REAL_SAVE_KEY;
+const OLD_SAVE_KEY=LAMP_TRY?'pinball_mint_showa_lantern_old':FULL_TEST?'pinball_mint_showa_fulltest_old':'pinball_mint_showa_v5';
 
 function detectBrowserLang(){
 const nav=((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase();
@@ -12821,7 +12823,7 @@ function finalBill(){
 if(!run||run.vs||run.week||run.mode==='endless')return 0;
 const bills=run.mode==='daily'?run.dayBills:run.stage.bills,last=bills.length-1;
 if(run.wave===last)return currentWaveBill();
-const tier=run.mode==='campaign'&&run.billTier?BILL_TIERS[run.billTier].mult:1;
+const tier=run.mode==='campaign'&&run.billTier?BILL_TIERS[run.billTier].mult:run.lamp?LAMP_BILL:1;
 return Math.round(bills[last]*tier*(run.mutator&&run.mutator.id==='heavy_tax'?1.12:1)*(mainCharmVal('rg_ferry')||1));
 }
 
@@ -12856,7 +12858,7 @@ else if(run.week)base=WEEK_BILLS[Math.min(run.wave,WEEK_WAVES-1)];
 else if(run.mode==='daily'){
 base=run.dayBills[Math.min(run.wave,run.dayBills.length-1)];
 }else{
-base=run.stage.bills[run.wave]*(run.billTier?BILL_TIERS[run.billTier].mult:1);
+base=run.stage.bills[run.wave]*(run.billTier?BILL_TIERS[run.billTier].mult:run.lamp?LAMP_BILL:1);
 }
 const mutMult=(run.mutator&&run.mutator.id==='heavy_tax')?1.12:1;
 return Math.round(base*(run.eventBillMult||1)*mutMult*(mainCharmVal('rg_ferry')||1));
@@ -13054,6 +13056,7 @@ entryFee,
 lateFee,
 billTier:mode==='campaign'&&billTierCan(stage.id,opts.tier)?opts.tier:0,
 dark:mode==='campaign'&&!!opts.dark&&!opts.tier&&darkCan(stage.id),
+lamp:mode==='campaign'&&!!opts.dark&&(LAMP_TRY||opts.lamp)?{x:CHUTE_X / 2,y:420,wx:CHUTE_X / 2,wy:420,used:false}:null,
 dayBills,
 stage,marble,theme,
 lent:lent?lent.id:'',
@@ -15227,7 +15230,7 @@ wind:undefined,mulHits:undefined,hasRecycle:undefined,recycleLeft:undefined,recy
 anvilUsed:undefined,taxed:undefined,taxDue:undefined,gimmickUsed:undefined,gimmickCd:undefined,gatePassed:undefined,steamCount:undefined,
 gionFanHits:undefined,totalFanHits:undefined,gearHits:undefined,glassLifts:undefined,mintBoost:undefined,inPlay:undefined,launchPower:undefined,
 chuteDist:undefined,twinSpread:undefined,anchorX:undefined,anchorY:undefined,anchorTime:undefined,escapeCount:undefined,phaseTimer:undefined,
-aliveT:undefined,magT:undefined,pegCd:undefined,pegHits:undefined,cdIdle:undefined,trail:undefined,chainN:undefined,dohyoLv:undefined,dohyoA:undefined,
+aliveT:undefined,magT:undefined,pegCd:undefined,pegHits:undefined,cdIdle:undefined,trail:undefined,chainN:undefined,darkHits:undefined,litT:undefined,litOff:undefined,dohyoLv:undefined,dohyoA:undefined,
 dohyoId:undefined,holeId:undefined,nearId:undefined,koiUsed:undefined,jpFull:undefined,jpSlowTriggered:undefined,lava:undefined,linkDone:undefined,
 linkHit:undefined,linkPrev:undefined,src:undefined,toriiIn:undefined,nid:undefined
 });
@@ -15241,6 +15244,7 @@ const newBall=o=>Object.assign(ballBlank(),o),newPeg=o=>Object.assign(pegBlank()
 function launchFromPlunger(power,owner=0,valMult=1){
 if(!run||run.gameOver||run.dropsLeft<=0||!draftModal.classList.contains('hidden'))return;
 if(run.train&&!trainFire())return;
+if(run.lamp&&run.balls.length)return;
 partIntroHide();
 maybeSpawnBoardEv();
 const kobanAdd=(!run.vs&&run.kobanBuff)||0;
@@ -19533,7 +19537,7 @@ if(!vsShopRaf)vsShopRaf=requestAnimationFrame(vsShopTick);
 
 
 
-const NET_CFG=(!FULL_TEST&&window.SHOWA_NET)||{};
+const NET_CFG=(!FULL_TEST&&!LAMP_TRY&&window.SHOWA_NET)||{};
 const NET_SNAP_MS=66;
 const NET_TIMEOUT_MS=10000;
 const netDev= /[?&]netdev=1/.test(location.search);
@@ -20302,7 +20306,7 @@ window.addEventListener('pagehide',()=>{seekStop();netLeave(true);});
 
 
 
-const AUTH_KEY=FULL_TEST?'showa_auth_fulltest':'showa_auth_v1';
+const AUTH_KEY=LAMP_TRY?'showa_auth_lantern':FULL_TEST?'showa_auth_fulltest':'showa_auth_v1';
 let authSession=null;
 let authPending=null;
 let authNotice='';
@@ -20641,7 +20645,7 @@ return res.json();
 
 
 const LOG_KEY='showa_runlog_v1',LOG_MAX=60;
-let logOff=FULL_TEST,logBusy=false;
+let logOff=FULL_TEST||LAMP_TRY,logBusy=false;
 function logRead(){try{const a=JSON.parse(localStorage.getItem(LOG_KEY)||'[]');return Array.isArray(a)?a:[];}catch(_){return[];}}
 function logWrite(a){try{if(a.length)localStorage.setItem(LOG_KEY,JSON.stringify(a.slice(-LOG_MAX)));else localStorage.removeItem(LOG_KEY);}catch(_){}}
 function logAdd(o){if(logOff||!netHasServer())return;const a=logRead();a.push({day:getTodayKey(),...o});logWrite(a);}
@@ -22681,7 +22685,7 @@ if(p.type==='torii'){
 const inside=dist<minD;
 const wasIn=b.toriiIn&&b.toriiIn[p.id];
 (b.toriiIn||(b.toriiIn={}))[p.id]=inside;
-if(inside&&!wasIn&&(b.pegHits[p.id]||0)<(brB(p)?2:1)){
+if(inside&&!wasIn&&lampOn(b)&&(b.pegHits[p.id]||0)<(brB(p)?2:1)){
 b.pegHits[p.id]=(b.pegHits[p.id]||0)+1;
 b.combos+=1;
 p.flash=10;
@@ -22715,10 +22719,12 @@ b.vx+=(simRand()<0.5?-1:1)*32;
 }
 
 const maxHits=p.type==='mult'||p.type==='raiko'?3:p.type==='fan'?2:4;
-const hitCount=b.pegHits[p.id]||0;
+const hitCount=(b.pegHits[p.id]||0)+(run.lamp?(b.darkHits&&b.darkHits[p.id])||0:0);
 if(hitCount>=maxHits)b.vy=Math.max(b.vy,90);
 
-if((b.pegCd[p.id]||0)<=0&&hitCount<maxHits){
+if(run.lamp&&!lampOn(b)){
+if((b.pegCd[p.id]||0)<=0){b.pegCd[p.id]=0.18;b.cdIdle=false;(b.darkHits||(b.darkHits={}))[p.id]=((b.darkHits||{})[p.id]||0)+1;}
+}else if((b.pegCd[p.id]||0)<=0&&hitCount<maxHits){
 b.pegCd[p.id]=0.18;b.cdIdle=false;
 b.pegHits[p.id]=hitCount+1;
 joyaTick();
@@ -24313,6 +24319,7 @@ addRunCash(pot);
 if(!run.vs){pot=run.cash-had;payPot(pot);}
 addPopup(b.x,H-132,`${L('賽錢箱 +$','賽銭箱 +$','OFFERING +$')}${pot}`,'#a82b24');
 }
+if(run.lamp)b.val=Math.round(b.val);
 let earned=Math.round(b.val*mult);
 if(run.mutator&&run.mutator.id==='heavy_tax')earned=Math.round(earned*1.30);
 if(run.week&&run.week.rule.pay)earned=Math.round(earned*run.week.rule.pay);
@@ -24509,6 +24516,7 @@ const mutGravScale=(run.mutator&&run.mutator.id==='lucky_wind')?0.92:(run.week&&
 
 b.aliveT=(b.aliveT||0)+subDt;
 const tired=b.inPlay?Math.max(0,b.aliveT-25):0;
+if(run.lamp)lampShine(b,subDt);
 b.vy+=680*(m.gravScale||1)*mutGravScale*(1+tired*0.35)*subDt;
 if(tired>0){
 const damp=Math.exp(-tired*0.08*subDt);
@@ -24927,6 +24935,45 @@ c.restore();
 }
 
 
+const LAMP_R=120,LAMP_UP=62,LAMP_SPEED=0.6,LAMP_BILL=2;
+const lampOn=b=>!run.lamp||Math.hypot(b.x-run.lamp.x,b.y-run.lamp.y)<LAMP_R;
+
+const LAMP_GROW=4,LAMP_TOP=2.5,LAMP_SLIP=0.25;
+function lampShine(b,dt){
+if(!b.inPlay)return;
+if(lampOn(b)){b.litT=(b.litT||0)+dt;b.litOff=0;b.val=Math.min(9999,b.val+LAMP_GROW*Math.min(LAMP_TOP,b.litT)**3*dt);}
+else if((b.litOff=(b.litOff||0)+dt)>LAMP_SLIP)b.litT=0;
+}
+let lampBy=null;
+function lampWant(pos){const u=run.lamp;u.wx=Math.max(40,Math.min(CHUTE_X-20,pos.x));u.wy=Math.max(70,Math.min(H-110,pos.y-LAMP_UP));}
+function lampGrab(e,pos){
+if(!run.lamp||run.wrenchMode||darkOff()||(!run.balls.length&&Object.values(run.inventory).some(n=>n>0)))return false;
+lampBy=e.pointerId;run.lamp.used=true;lampWant(pos);
+return true;
+}
+function lampTick(dt){
+const u=run&&run.lamp;
+if(!u)return;
+const dx=u.wx-u.x,dy=u.wy-u.y,d=Math.hypot(dx,dy),step=1500*dt,k=d>step?step / d:1;
+u.x+=dx*k;u.y+=dy*k;
+}
+function drawLamp(c){
+const u=run.lamp;
+if(!u||darkOff())return;
+const x=u.x,y=u.y-LAMP_R-6;
+c.save();c.lineWidth=5;c.strokeStyle='#f6c453';c.beginPath();c.arc(u.x,u.y,LAMP_R,0,Math.PI*2);c.stroke();
+c.lineWidth=4;c.strokeStyle='#29211f';c.fillStyle='#e8604a';c.beginPath();c.ellipse(x,y,19,22,0,0,Math.PI*2);c.fill();c.stroke();
+c.lineWidth=2;[-10,0,10].forEach(q=>{const w=18*Math.sqrt(1-(q / 22)**2);c.beginPath();c.moveTo(x-w,y+q);c.lineTo(x+w,y+q);c.stroke();});
+c.fillStyle='#29211f';c.fillRect(x-10,y-27,20,7);c.fillRect(x-10,y+20,20,7);
+c.restore();
+run.balls.forEach(b=>{
+if(!b.inPlay||!b.litT||b.litOff>0)return;
+const t=`$${Math.round(b.val)}`;c.save();c.font=canvasFont(900,17+Math.min(LAMP_TOP,b.litT)*4);c.textAlign='center';c.lineWidth=5;c.lineJoin='round';c.strokeStyle='#29211f';c.fillStyle='#f6c453';
+c.strokeText(t,b.x,b.y-b.r-10);c.fillText(t,b.x,b.y-b.r-10);c.restore();
+});
+if(!u.used)trainHintBox(c,L('拖燈追珠子，越照越值錢','灯りで玉を追うほど高くなる','Keep the light on the ball'),x,y-48);
+}
+
 const DARK_R=62,DARK_GLOW=1.1,DARK_LIT=1,DARK_FADE=0.35;
 let darkCv=null,darkAt=null;
 const darkPart=p=>!['pin','empty','basic'].includes(p.type)&&!p.pulled;
@@ -24941,7 +24988,7 @@ if(!darkAt||darkAt.run!==run)darkAt={run,t:0,last:now,hit:new Map(),tulip:run.tu
 const d=darkAt;
 d.t+=Math.min(0.05,(now-d.last) / 1000);d.last=now;
 run.pegs.forEach(p=>{if(p.flash>=8)d.hit.set(p,d.t);});
-if(run.tulipOpen>d.tulip)d.lit=d.t;
+if(run.tulipOpen>d.tulip&&!run.lamp)d.lit=d.t;
 d.tulip=run.tulipOpen;
 const a=darkOff()?0:Math.max(0,Math.min(1,(d.t-d.lit-DARK_LIT) / DARK_FADE));
 if(a<=0)return;
@@ -24955,12 +25002,13 @@ k.globalCompositeOperation='destination-out';
 const hole=(x,y,r,o)=>{if(o<=0)return;k.globalAlpha=Math.min(1,o);k.beginPath();k.arc(x,y,r,0,Math.PI*2);k.fill();};
 const placing=(run.inventory[run.selectedPeg]||0)>0&&!run.balls.some(b=>b.inPlay);
 run.pegs.forEach(p=>{
-if(darkPart(p))hole(p.x,p.y,p.r+5,0.85);
+if(darkPart(p))hole(p.x,p.y,p.r+5,run.lamp?0.4:0.85);
 else if(placing&&(p.type==='empty'||p.pulled))hole(p.x,p.y,15,0.6);
 hole(p.x,p.y,p.r+9,darkGlow(p));
 });
 if(run.boardEv)hole(run.boardEv.x,run.boardEv.y,34,0.92);
-run.balls.forEach(b=>hole(b.x,b.y,DARK_R,0.92));
+if(run.lamp){hole(run.lamp.x,run.lamp.y,LAMP_R,1);run.balls.forEach(b=>hole(b.x,b.y,b.r+3,1));}
+else run.balls.forEach(b=>hole(b.x,b.y,DARK_R,0.92));
 c.save();c.globalAlpha=a;c.drawImage(darkCv,0,0);c.restore();
 }
 
@@ -25095,8 +25143,10 @@ box(INK2,kx-3,40,6,44);dot(INK2,kx,ky,r+6);dot('#f7ecd2',kx,ky,r);
 if(u.left>0){c.beginPath();c.moveTo(kx,ky);c.arc(kx,ky,r-4,a,Math.PI*1.5);c.closePath();c.fillStyle=u.left<=10&&!u.lamp?'#d8402f':'#e8a58f';c.fill();}
 c.strokeStyle=INK;c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(kx,ky);c.lineTo(kx+Math.cos(a)*(r-9),ky+Math.sin(a)*(r-9));c.stroke();
 }
-function trainHint(c,x,y){
-const t=run.train.drove?L('接珠子！','玉を拾え！','Catch!'):L('拖我接珠子','動かして拾う','Drag me');
+
+const trainHint=(c,x,y)=>trainHintBox(c,run.train.drove?L('接珠子！','玉を拾え！','Catch!'):L('拖我接珠子','動かして拾う','Drag me'),x,y);
+function trainHintBox(c,t,x,y){
+
 c.save();c.font=canvasFont(900,19);c.textAlign='center';c.textBaseline='middle';
 const w=c.measureText(t).width+18,cx=Math.max(w / 2+26,x);
 c.fillStyle='#29211f';c.beginPath();c.roundRect(cx-w / 2,y-14,w,28,5);c.moveTo(x-7,y+13);c.lineTo(x+7,y+13);c.lineTo(x,y+21);c.fill();
@@ -25495,7 +25545,7 @@ ctx.beginPath();ctx.arc(dx,H-92,5,0,Math.PI*2);ctx.fill();ctx.stroke();
 }
 });
 
-drawDark(ctx);
+drawDark(ctx);drawLamp(ctx);
 
 
 if(run.charging&&run.dropsLeft>0){
@@ -25744,10 +25794,10 @@ function speedSync(){
 const btn=document.getElementById('speedToggleBtn');
 if(!btn)return;
 const on=!!save.settings.fastSpeed;
-btn.classList.toggle('hidden',!run||!!run.vs||(!!run.coachStep&&!(run.coachStep===1&&run.coachFree)));
+btn.classList.toggle('hidden',!run||!!run.vs||!!run.lamp||(!!run.coachStep&&!(run.coachStep===1&&run.coachFree)));
 btn.classList.toggle('on',on);
 btn.setAttribute('aria-checked',on?'true':'false');
-if(run&&!run.vs)run.speed=BALL_SPEED*(on?FAST_MUL:1);
+if(run&&!run.vs)run.speed=BALL_SPEED*(run.lamp?LAMP_SPEED:on?FAST_MUL:1);
 }
 const speedToggleBtn=document.getElementById('speedToggleBtn');
 if(speedToggleBtn)speedToggleBtn.addEventListener('click',()=>{
@@ -25838,7 +25888,7 @@ if(run&&run.waveHold>0&&!paused){
 run.waveHold-=dt;
 if(run.waveHold<=0){run.waveHold=0;checkWaveAdvance();}
 }
-if(run&&!run.vs&&!paused){stepReach(dt);autoFireTick(dt);trainTick(raw);}
+if(run&&!run.vs&&!paused){stepReach(dt);autoFireTick(dt);trainTick(raw);lampTick(raw);}
 if(run&&run.vs)stepVsShow(dt);
 hudFlush();
 if(!storyOpen)storyFrames=0;
@@ -25871,7 +25921,7 @@ if(pos.x>=CHUTE_X){
 chargeStart(e.pointerId);
 return;
 }
-if(trainGrab(e,pos))return;
+if(trainGrab(e,pos)||lampGrab(e,pos))return;
 
 let peg=run.pegs.find(p=>p.type!=='pin'&&Math.hypot(pos.x-p.x,pos.y-p.y)<=p.r+12);
 
@@ -26001,7 +26051,8 @@ autoFireNote(pull);
 launchFromPlunger(pull);
 }
 window.addEventListener('pointermove',e=>{if(trainDragBy!==null&&e.pointerId===trainDragBy&&run&&run.train)trainWant(toPos(e).x);});
-['pointerup','pointercancel'].forEach(k=>window.addEventListener(k,e=>{if(e.pointerId===trainDragBy)trainDragBy=null;}));
+['pointerup','pointercancel'].forEach(k=>window.addEventListener(k,e=>{if(e.pointerId===trainDragBy)trainDragBy=null;if(e.pointerId===lampBy)lampBy=null;}));
+window.addEventListener('pointermove',e=>{if(lampBy!==null&&e.pointerId===lampBy&&run&&run.lamp)lampWant(toPos(e));});
 window.addEventListener('pointerup',e=>chargeEnd(e.pointerId));
 window.addEventListener('pointercancel',e=>chargeEnd(e.pointerId,true));
 window.addEventListener('blur',()=>chargeEnd(chargeBy,true));
@@ -27241,6 +27292,17 @@ if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyAudioSession();});
 }
 
+
+function lampTrySave(){
+let real=null;
+try{real=JSON.parse(localStorage.getItem('pinball_mint_showa_v6'));}catch(_){}
+const keep=real&&Array.isArray(real.clearedStages)&&real.clearedStages.includes(15);
+if(keep)['upgrades','unlockedMarbles','equippedMarble','marbleLv','marbleUses','marbleSouls','giftParts','stageSeals','regionCharmOff','settings','playerName'].forEach(k=>{if(real[k]!==undefined)save[k]=real[k];});
+else{save.unlockedMarbles=['brass','taichi'];save.equippedMarble='taichi';UPGRADES.forEach(u=>{save.upgrades[u.id]=Math.min(1,u.max);});}
+Object.assign(save,{gems:999999,tutorialDone:true,tutorialBonusUsed:true,playerName:save.playerName||'TEST',storySeen:{...(save.storySeen||{}),prologue:1},featVer:4,featSeen:FEATURES.map(x=>x.id),clearedStages:STAGES.map(x=>x.id).slice(0,18),seenUnlockedChapters:CHAPTERS.map((_,i)=>i),lessonDone:Object.keys(LESSONS),tours:HUB_TOURS.concat(RUN_TOURS).map(t=>t.id)});
+persist();
+setTimeout(()=>startStage(15,'campaign',false,{dark:true}),0);
+}
 function fillFullSave(){
 save.gems=999999;
 if(!save.fullFilled){
@@ -27267,6 +27329,7 @@ tag.style.cssText='position:fixed;left:0;bottom:0;z-index:99999;pointer-events:n
 document.body.appendChild(tag);
 }
 if(FULL_TEST)fillFullSave();
+if(LAMP_TRY)lampTrySave();
 if(/[?&]tour=1(&|$)/.test(location.search||''))save.tours=[];
 initBgmSource();
 applyLang();
