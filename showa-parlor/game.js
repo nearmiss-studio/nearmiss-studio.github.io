@@ -3653,11 +3653,12 @@ return alreadyCleared?30:STAGES[0].reward;
 }
 
 
-const REPLAY_TIP=30;
+const REPLAY_TIP=30,REPLAY_MAX=300;
+const replayCap=(st,kind,n)=>(kind==='first'&&st.id!==0?Math.min(n,stageEntryFee(st)+REPLAY_MAX):n);
 const replayKind=()=>(save.gems<newestStageFee()&&STAGES.some(s=>(s.ch||0)<CAMPAIGN_CHAPTERS&&!save.clearedStages.includes(s.id))?'poor':(save.dailyStats||{}).replays?'thin':'first');
 const replayBase=(st,kind)=>(kind==='thin'?stageEntryFee(st)+REPLAY_TIP:Math.max(35,Math.round(st.reward*0.72)));
-const repeatReward=st=>(st.id===0?stage0FarmReward(true):replayBase(st,replayKind()));
-const rewardFee=()=>Math.min(500,newestStageFee());
+const repeatReward=st=>(st.id===0?stage0FarmReward(true):replayCap(st,replayKind(),replayBase(st,replayKind())));
+const rewardFee=()=>Math.min(300,newestStageFee());
 
 
 
@@ -16019,7 +16020,7 @@ draftDesc.classList.toggle('hidden',!draftDesc.innerHTML);
 function closeReward(){
 const st=run.stage,done=save.clearedStages.includes(st.id);
 const base=st.id===0?stage0FarmReward(done):done?replayBase(st,run.replay):st.reward;
-return Math.round(base*(hasArtifactSet('imperial')&&run.replay!=='thin'?1.15:1))+Math.round(base*cashBonus().rate)
+return replayCap(st,run.replay,Math.round(base*(hasArtifactSet('imperial')&&run.replay!=='thin'?1.15:1))+Math.round(base*cashBonus().rate))
 +(run.billTier>stageSeal(st.id)?billTierReward(st,run.billTier):0)-(run.lateFee||0);
 }
 
@@ -16283,9 +16284,13 @@ const baseReward=reward;
 if(won&&run.mode==='campaign'&&hasArtifactSet('imperial')&&run.replay!=='thin'){
 reward=Math.round(reward*1.15);
 }
-if(sealInfo)reward+=sealInfo.amt;
-const cashUp=won?cashBonus():{rate:0,next:null};
+let cashUp=won?cashBonus():{rate:0,next:null};
 reward+=Math.round(baseReward*cashUp.rate);
+if(won&&run.mode==='campaign'){
+const cap=replayCap(run.stage,run.replay,reward);
+if(cap<reward){reward=cap;cashUp={rate:0,next:null};}
+}
+if(sealInfo)reward+=sealInfo.amt;
 if(won&&run.mode==='campaign'&&run.stage.id!==0)save.lastWon=(Array.isArray(save.lastWon)?save.lastWon:[]).filter(i=>i!==run.stage.id).concat(run.stage.id).slice(-2);
 if(won&&run.lateFee)reward-=run.lateFee;
 save.gems+=reward;
