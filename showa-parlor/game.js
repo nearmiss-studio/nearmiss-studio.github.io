@@ -1238,7 +1238,7 @@ ask:['「今天沒生意，陪我打一回合。」','「今日は客が来な�
 win:['「拿去吧，這些錢是乾淨的。」','「持っていけ。これは綺麗な金だ。」','"Take it. This money\'s clean."'],
 lose:['「我贏了。別擔心，不收你錢。」','「俺の勝ちだ。安心しろ、金は取らん。」','"I win. Don\'t worry, no charge."']}
 };
-const guestPrize=()=>Math.max(30,Math.round(newestStageFee() / GUEST_PER_DAY / 10)*10);
+const guestPrize=()=>Math.max(30,Math.round(rewardFee() / GUEST_PER_DAY / 10)*10);
 function guestSt(){
 const g=save.guest&&typeof save.guest==='object'?save.guest:(save.guest={miss:0,d:'',n:0,prev:''});
 if(g.d!==getTodayKey()){g.d=getTodayKey();g.n=0;}
@@ -3200,7 +3200,7 @@ const WEEK_RULES=[
 const WEEK_WAVES=5;
 const WEEK_BILLS=[650,1700,3800,7200,12000];
 const WEEK_UPS=Object.freeze({extraDrops:1,wrenchUses:1,draftSlots:1,tulipBoost:1});
-const WEEK_REWARDS=[80,140,220];
+const WEEK_REWARDS=[160,280,460];
 
 
 
@@ -3651,7 +3651,13 @@ return STAGE_ENTRY_FEES[next<0?STAGE_ENTRY_FEES.length-1:next];
 function stage0FarmReward(alreadyCleared){
 return alreadyCleared?30:STAGES[0].reward;
 }
-const repeatReward=st=>(st.id===0?stage0FarmReward(true):Math.max(35,Math.round(st.reward*0.72)));
+
+
+const REPLAY_TIP=30;
+const replayKind=()=>(save.gems<newestStageFee()&&STAGES.some(s=>(s.ch||0)<CAMPAIGN_CHAPTERS&&!save.clearedStages.includes(s.id))?'poor':(save.dailyStats||{}).replays?'thin':'first');
+const replayBase=(st,kind)=>(kind==='thin'?stageEntryFee(st)+REPLAY_TIP:Math.max(35,Math.round(st.reward*0.72)));
+const repeatReward=st=>(st.id===0?stage0FarmReward(true):replayBase(st,replayKind()));
+const rewardFee=()=>Math.min(500,newestStageFee());
 
 
 
@@ -4504,7 +4510,7 @@ persist();
 return n;
 }
 
-function questReward(base){return Math.max(base*2,Math.round(newestStageFee()*base / 150 / 10)*10);}
+function questReward(base){return Math.max(base*2,Math.round(rewardFee()*base / 150 / 10)*10);}
 
 
 
@@ -8252,7 +8258,7 @@ cabinetShell.style.background=`repeating-linear-gradient(92deg, rgba(255,220,170
 const DAILY_BILLS=[[5,14500],[9,15000],[12,16000],[16,17500],[22,20500],[30,53000]];
 const DAILY_FIT=[0.93,0.84,0.74,0.7,0.58,0.96,0.99,0.85,1.09,1.15,0.65,0.99,1.13,0.86,1.0,1.47,1.05,1.46,0.77,1.5,1.03,1.02,0.88,1.47,0.83,0.83,1.04,1.0,1.88,1.42];
 
-const DAY_SEALS=[{x:1,pay:60,zh:['過','済','PASS']},{x:2,pay:40,zh:['倍','倍','×2']},{x:3,pay:40,zh:['參','参','×3']}];
+const DAY_SEALS=[{x:1,pay:100,zh:['過','済','PASS']},{x:2,pay:70,zh:['倍','倍','×2']},{x:3,pay:70,zh:['參','参','×3']}];
 const daySealsOf=pct=>DAY_SEALS.filter(s=>pct>=s.x*100).length;
 const dayTargets=bill=>DAY_SEALS.map(s=>bill*s.x);
 
@@ -12830,6 +12836,7 @@ return Math.round(bills[last]*tier*(run.mutator&&run.mutator.id==='heavy_tax'?1.
 
 const CASH_BONUS=[[1.5,0.1],[2,0.2],[3,0.3]];
 function cashBonus(){
+if(run&&run.replay==='thin')return{rate:0,next:null};
 const bill=run&&run.mode==='campaign'&&run.stage.id!==0?finalBill():0;
 const hit=bill>0?CASH_BONUS.filter(b=>run.cash>=bill*b[0]):[];
 return{rate:hit.length?hit[hit.length-1][1]:0,next:bill>0&&CASH_BONUS[hit.length]?{cash:Math.ceil(bill*CASH_BONUS[hit.length][0]),rate:CASH_BONUS[hit.length][1]}:null};
@@ -12979,7 +12986,7 @@ const starterRelics=[];
 const week=mode==='weekly'?getWeekConfig():null;
 const ups=week?WEEK_UPS:mode==='train'||mode==='versus'?{}:(save.upgrades||{});
 
-let entryFee=0,lateFee=0;
+let entryFee=0,lateFee=0,replay='';
 if(mode==='endless'&&!forceCoach){
 const fee=endlessEntryFee();
 if(save.gems<fee){
@@ -12992,6 +12999,7 @@ persist();
 }
 entryFee=fee;
 }else if(mode==='campaign'&&!forceCoach){
+if(stage.id!==0&&save.clearedStages.includes(stage.id))replay=replayKind();
 lateFee=!opts.tier&&payLater(stage)?stageEntryFee(stage):0;
 const fee=lateFee?0:stageEntryFee(stage);
 if(fee>0){
@@ -13054,6 +13062,7 @@ t0:Date.now(),
 mode,
 entryFee,
 lateFee,
+replay,
 billTier:mode==='campaign'&&billTierCan(stage.id,opts.tier)?opts.tier:0,
 dayBills,
 stage,marble,theme,
@@ -16012,8 +16021,8 @@ draftDesc.classList.toggle('hidden',!draftDesc.innerHTML);
 
 function closeReward(){
 const st=run.stage,done=save.clearedStages.includes(st.id);
-const base=st.id===0?stage0FarmReward(done):done?Math.max(35,Math.round(st.reward*0.72)):st.reward;
-return Math.round(base*(hasArtifactSet('imperial')?1.15:1))+Math.round(base*cashBonus().rate)
+const base=st.id===0?stage0FarmReward(done):done?replayBase(st,run.replay):st.reward;
+return Math.round(base*(hasArtifactSet('imperial')&&run.replay!=='thin'?1.15:1))+Math.round(base*cashBonus().rate)
 +(run.billTier>stageSeal(st.id)?billTierReward(st,run.billTier):0)-(run.lateFee||0);
 }
 
@@ -16221,7 +16230,8 @@ const alreadyCleared=save.clearedStages.includes(run.stage.id);
 if(won){
 reward=run.stage.id===0
 ?stage0FarmReward(alreadyCleared)
-:(alreadyCleared?Math.max(35,Math.round(run.stage.reward*0.72)):run.stage.reward);
+:(alreadyCleared?replayBase(run.stage,run.replay):run.stage.reward);
+if(alreadyCleared&&run.replay==='first')dayTick('replays');
 }else{
 const wavesCleared=Math.max(0,run.wave-1);
 reward=run.lateFee?0:run.entryFee>0
@@ -16273,7 +16283,7 @@ if(!bare.includes(run.stage.id))bare.push(run.stage.id);
 if(run.cash>save.stats.maxCashRun)save.stats.maxCashRun=Math.round(run.cash);
 if(run.jackpotsHit>save.stats.maxJackpotsRun)save.stats.maxJackpotsRun=run.jackpotsHit;
 const baseReward=reward;
-if(won&&run.mode==='campaign'&&hasArtifactSet('imperial')){
+if(won&&run.mode==='campaign'&&hasArtifactSet('imperial')&&run.replay!=='thin'){
 reward=Math.round(reward*1.15);
 }
 if(sealInfo)reward+=sealInfo.amt;
@@ -16443,7 +16453,7 @@ modalNextBtn.classList.toggle('hidden',!nextSt);
 modalDoubleAdBtn.classList.toggle('gold',!!nextSt);
 modalNextBtn.innerHTML=nextSt?`${L('下一關','次の台へ','Next stage')}${nextFee?`<span class="cost"><i class="pu ingot"></i>${nextFee}</span>`:''}`:'';
 document.getElementById('endActions').classList.toggle('stack',!!nextSt);
-document.getElementById('endGemNote').textContent=!won&&run.entryFee>0&&reward>0?L('退還門票','入場料返還','fee refund'):run.lateFee?(won?L('已扣門票','入場料差引','after fee'):L('沒有扣錢','支払いなし','nothing lost')):cashUp.rate?L(`營收加成 ${cashUp.rate*100}%`,`売上ボーナス ${cashUp.rate*100}%`,`${cashUp.rate*100}% earnings bonus`):'';
+document.getElementById('endGemNote').textContent=!won&&run.entryFee>0&&reward>0?L('退還門票','入場料返還','fee refund'):run.lateFee?(won?L('已扣門票','入場料差引','after fee'):L('沒有扣錢','支払いなし','nothing lost')):won&&run.replay==='thin'?L(`退門票 +${REPLAY_TIP}`,`入場料返還 +${REPLAY_TIP}`,`fee back +${REPLAY_TIP}`):cashUp.rate?L(`營收加成 ${cashUp.rate*100}%`,`売上ボーナス ${cashUp.rate*100}%`,`${cashUp.rate*100}% earnings bonus`):'';
 const passEl=document.getElementById('endPassGain');
 passEl.classList.toggle('hidden',!passPts);
 passEl.innerHTML=passPts?`${uiIcon('pass')}<strong>+${passPts}</strong>`:'';
@@ -16456,7 +16466,7 @@ modalRetryBtn.innerHTML=run.duelNext!=null?`${uiIcon('versus')}<span>${L('跟他
 }
 run.lastReward=reward;
 run.adFullRefund=!won&&run.mode==='campaign'&&run.entryFee>0;
-run.adBonus=run.adFullRefund?Math.max(0,run.entryFee-reward):reward;
+run.adBonus=won&&run.replay==='thin'?0:run.adFullRefund?Math.max(0,run.entryFee-reward):reward;
 run.doubledReward=false;
 if(won&&run.mode==='campaign')cloudSavePush(false);
 if(won&&(run.stage.boss||run.stage.id===29))cgHappytime();
@@ -24932,7 +24942,7 @@ c.restore();
 
 
 
-const LAMP_R=120,LAMP_UP=62,LAMP_SPEED=0.6,LAMP_BALLS=6,LAMP_BILL=5000,LAMP_PAY=40,LAMP_KIT={gold:2,mult:1,abacus:1,lantern:1};
+const LAMP_R=120,LAMP_UP=62,LAMP_SPEED=0.6,LAMP_BALLS=6,LAMP_BILL=5000,LAMP_PAY=100,LAMP_KIT={gold:2,mult:1,abacus:1,lantern:1};
 
 const LAMP_NIGHTS=[
 {ch:5,stage:16,place:['北海道','北海道','Hokkaido'],short:['大雪壓斷了電線','大雪で電線が切れた','Snow cut the power line'],why:['「雪把電線壓斷了，整條街都停電。」','「雪で電線が切れてね。町じゅう停電だ。」','"The snow snapped the power line. The whole street is dark."']},
@@ -25060,7 +25070,7 @@ const TRAIN_DAYS=[
 ];
 const trainToday=()=>TRAIN_DAYS[new Date(`${getTodayKey()}T12:00:00`).getDay()];
 const trainBest=()=>(save.trainDay&&save.trainDay.d===getTodayKey()?save.trainDay.best:0);
-const TRAIN_PAY=60;
+const TRAIN_PAY=120;
 const trainPaid=()=>!!(save.trainDay&&save.trainDay.d===getTodayKey()&&save.trainDay.paid);
 function trainMarble(){const m=marbleById('glass');return{...m,payMult:m.mainPay||m.payMult};}
 
@@ -27415,7 +27425,7 @@ get authSession(){return authSession;},
 get save(){return save;},
 
 payBest,spawnLanding,landShown,landNote,
-startStage,stepPhysics,launchFromPlunger,STAGES,earnStage,earnPool,payLater,closeReward,repeatReward,SECRET_BILL,stageEntryFee,failRefund,stage0FarmReward,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
+startStage,stepPhysics,launchFromPlunger,STAGES,earnStage,earnPool,payLater,closeReward,repeatReward,SECRET_BILL,stageEntryFee,failRefund,stage0FarmReward,replayKind,replayBase,rewardFee,REPLAY_TIP,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
 coachPlaced,starLesson,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,WIND_SHARE,WIND_CAP,
 
 addSteamPins,RELICS,RELIC_UP_DESC,RELIC_NUM,drawRelicDemo,drawPartCard,phraseHtml,draftFace,DRAFT_FACE,openWaveDraft,showBoardRuleBanner,boardRuleBanner,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,SECT_HELP,sectIntro,UPGRADES,UPG_DEMO,UPG_SAY,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,HOST_HI,GREET_CHAT,greetPeople,greetTips,greetPick,brokerOpen,kidOpen,kidAsk,kidHeld,kidLoan,kidMarble,kidBorrow,kidDone,kidLacks,patronWaveEnd,patronPitch,patronMust,bowlOpen,bowlEat,bowlHeld,rivalOpen,rivalAccept,rivalBet,rivalBetSt,rivalStage,rivalPay,rivalClose,nailOpen,nailTip,nailFind,rideOpen,patronAct,brokerGoods,brokerBuy,brokerPrice,brokerBox,brokerHeld,openBroker,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn,bet:document.getElementById('eventBetBtn')},storyFace,EVENT_ART,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,CENTER_STREAK,RELIC_V,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_PAST,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
