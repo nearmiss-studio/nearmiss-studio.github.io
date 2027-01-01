@@ -15541,6 +15541,7 @@ run.vs.drops[owner]-=1;
 }
 run.dropsLeft-=1;
 run.ballsThisWave=(run.ballsThisWave||0)+1;
+if(!run.vs){const s=run.shotSpan||[power,power,0];run.shotSpan=[Math.min(s[0],power),Math.max(s[1],power),s[2]+1];}
 if(run.week||run.mode==='endless')runKeep();
 if(!run.train&&(!run.vs||vsLocalSide(owner)))save.dailyStats.ballsLaunched=(save.dailyStats.ballsLaunched||0)+1;
 if(!run.vs&&!run.train)save.stats.balls=(save.stats.balls||0)+1;
@@ -16410,6 +16411,8 @@ const pk=run.pockets||[0,0,0,0,0],tot=pk.reduce((a,b)=>a+b,0),mid=pk[2],side=pk[
 const spare=Object.values(run.inventory||{}).reduce((a,b)=>a+(b||0),0);
 const on=run.pegs.filter(p=>isModPeg(p)&&p.type!=='plank');
 if(spare>=2)add('spare',`手上還有 ${spare} 個零件沒裝`,`使っていない部品が ${spare} 個`,`${spare} parts were never placed`);
+const span=run.shotSpan;
+if(span&&span[2]>=10&&span[1]-span[0]<=0.06)add('power','整局都同一個力道，換大力或小力試試','ずっと同じ強さ。強弱を変えてみよう','Same power every shot. Try harder or softer');
 const gives=run.mode==='campaign'&&!firstStageRun(run.mode);
 if(gives&&tot>=5&&mid<=tot*0.15&&!on.some(p=>p.type==='dohyo'))add('mid',`正中央只進 ${mid} 顆`,`中央は ${mid} 玉だけ`,`Only ${mid} reached the center`);
 if(gives&&tot>=5&&side>=tot*0.45&&!run.pegs.some(p=>p.type==='plank'))add('side',`${side} 顆掉進兩側`,`${side} 玉が端へ`,`${side} went to the sides`);
