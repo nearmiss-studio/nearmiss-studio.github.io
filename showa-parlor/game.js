@@ -11638,7 +11638,7 @@ soda:['喝完才拿得到的彈珠','飲み終えたら取れる玉','Yours when
 let glassTab=false,glassSel='',glassArt=null,GL=null,HIT=null,glassRaf=0;
 const glassFetch=()=>glassArt||(glassArt=new Promise((ok,no)=>{
 const s=document.createElement('script');
-s.src='./glass.js?v=3';s.onload=()=>{GL=window.SHOWA_GLASS;if(!GL){no(new Error('glass'));return;}ok(GL);if(document.fonts)document.fonts.load('900 40px "Shippori Mincho B1"','昭和祭酒福').then(()=>GL.redo()).catch(()=>{});};
+s.src='./glass.js?v=4';s.onload=()=>{GL=window.SHOWA_GLASS;if(!GL){no(new Error('glass'));return;}ok(GL);if(document.fonts)document.fonts.load('900 40px "Shippori Mincho B1"','昭和祭酒福').then(()=>GL.redo()).catch(()=>{});};
 s.onerror=()=>{glassArt=null;s.remove();no(new Error('glass'));};
 document.head.appendChild(s);
 const h=document.createElement('script');h.src='./glass-fx.js?v=4';h.onerror=()=>h.remove();
