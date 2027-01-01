@@ -12723,13 +12723,14 @@ showPerkTip('<canvas class="part-demo" width="264" height="176"></canvas>',T(PAR
 playTipDemo((c,t)=>drawPartDemo(c,k,t));
 return true;
 }
-function playTipDemo(draw,cv=document.querySelector('#perkTip .part-demo'),speed=1){
+function playTipDemo(draw,cv=document.querySelector('#perkTip .part-demo'),speed=1,turn=0,turns=1){
 const t0=performance.now();
 const tick=now=>{
 if(!cv.isConnected||!cv.offsetWidth)return;
 const c=cv.getContext('2d');
 c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,132,88);
-draw(c,Math.max(0,now-t0) / 1000*speed%2.2);
+const s=Math.max(0,now-t0) / 1000*speed,k=Math.floor(s / 2.2);
+draw(c,k%turns===turn?s%2.2:k<turn?0:2.19);
 requestAnimationFrame(tick);
 };
 if(cv)requestAnimationFrame(tick);
@@ -13997,6 +13998,11 @@ tourExtra.className='coach-extra';
 tourExtra.innerHTML='<canvas class="part-demo" width="264" height="176"></canvas>';
 playTipDemo((c,t)=>drawSectDemo(c,st.demo,sectIcon(st.demo),t),tourExtra.querySelector('.part-demo'));
 }
+if(st.duo&&tourExtra){
+tourExtra.className='coach-extra sect-duo';
+tourExtra.innerHTML=st.duo.map(id=>`<div><b>${sealHtml([id])}${escHtml(sectTitle(id))}</b><canvas class="part-demo" width="264" height="176"></canvas><small>${escHtml(L(...SECT_SAY[id]))}</small></div>`).join('');
+tourExtra.querySelectorAll('.part-demo').forEach((cv,i)=>playTipDemo((c,t)=>drawSectDemo(c,st.duo[i],sectIcon(st.duo[i]),t),cv,0.9,i,st.duo.length));
+}
 if(tourSkipBtn)tourSkipBtn.textContent=L('略過','スキップ','Skip');
 if(tourSkipBtn)tourSkipBtn.classList.toggle('hidden',steps.length<2);
 if(tourNextBtn)tourNextBtn.textContent=st.btn;
@@ -14598,7 +14604,7 @@ return[{target:'#pegShop',face:PATRONS[who].face,who:patronName(who),title:L(...
 ]},
 
 {id:'sect1',draft:true,when:r=>!SECTS[r.sect]&&!tourSeen('sect2')&&(r.offer||[]).some(p=>sectTag(p)),steps:()=>[
-{...NAIL(),target:'#draftChoices',title:L('「同一種零件，裝越多越賺。」','「同じ部品は、付けるほど稼げる。」','"The more of one part, the more it pays."'),body:L('「挑一種主打，叫流派。」\n「選掛牌的，我多留同款給你。」','「主役を1つ決める。それが流派さ」\n「札付きを選べば、同じのを回すよ」','"Pick one to build around."\n"Take a tagged card, I\'ll save more."'),demo:(run.offer||[]).map(sectTag).find(Boolean)}
+{...NAIL(),target:'#draftChoices',title:L('「同一種零件，裝越多越賺。」','「同じ部品は、付けるほど稼げる。」','"The more of one part, the more it pays."'),body:L('「挑一種主打，叫流派。」\n「選掛牌的，我多留同款給你。」','「主役を1つ決める。それが流派さ」\n「札付きを選べば、同じのを回すよ」','"Pick one to build around."\n"Take a tagged card, I\'ll save more."'),duo:[...new Set((run.offer||[]).map(sectTag).filter(Boolean))].slice(0,2)}
 ]},
 
 {id:'pegs',when:r=>!r.coachStep&&r.stage.id>=1,steps:()=>[
@@ -15172,7 +15178,7 @@ return true;
 
 
 
-const BEST_SHOW=1.3;
+const BEST_SHOW=1.7;
 function payMark(p){
 if(run.vs||!isModPeg(p)||p.type==='plank')return null;
 return{cash:run.cash,pot:run.saisenPot||0,v:run.balls.map(o=>o.val)};
@@ -15227,6 +15233,12 @@ if(e&&e.type===p.type&&!p.pulled&&Math.round(e.sum)>0&&(!best||e.sum>best.sum))b
 return best&&{id:best.id,sum:Math.round(best.sum)};
 }
 
+function paySum(){
+if(run.vs||!run.pegPay||run.pegPay.wave!==run.wave||!run.waveGot||run.waveGot.wave!==run.wave)return null;
+const all=run.waveGot.sum,parts=Math.min(all,Math.round(Object.values(run.pegPay.by).reduce((a,e)=>a+e.sum,0)));
+return parts>0?{parts,all}:null;
+}
+
 function drawBestPart(c){
 const sh=run.bestShow;
 if(!sh||sh.t<0)return;
@@ -15254,6 +15266,18 @@ c.strokeStyle=INK;c.lineWidth=2.5;c.strokeRect(x,y,w,h);
 c.fillStyle='#a82b24';c.fillText(money,x+lw+mw / 2,y+h / 2+1);
 c.fillStyle='#fff8ea';c.font='900 17px "Noto Serif TC", serif';
 c.fillText(label,x+lw / 2,y+h / 2+1);
+if(sh.pay){
+const cx=(22+CHUTE_X) / 2,bw=380,bx=cx-bw / 2,by=p.y>420?150:560;
+c.fillStyle='#f7ecd2';c.fillRect(bx,by,bw,84);
+c.lineWidth=2.5;c.strokeRect(bx,by,bw,84);
+c.textAlign='left';c.fillStyle='#a82b24';c.font='900 25px "Noto Serif TC", serif';
+c.fillText(`${L('零件賺','部品で','Parts')} ${usd(sh.pay.parts)}`,bx+16,by+28,210);
+c.textAlign='right';c.fillStyle=INK;c.font='900 18px "Noto Serif TC", serif';
+c.fillText(`${L('這波','この波','Wave')} ${usd(sh.pay.all)}`,bx+bw-16,by+29,130);
+c.fillStyle='#d9c8a0';c.fillRect(bx+16,by+52,bw-32,16);
+c.fillStyle='#a82b24';c.fillRect(bx+16,by+52,(bw-32)*sh.pay.parts / sh.pay.all*Math.min(1,sh.t / 0.5),16);
+c.strokeRect(bx+16,by+52,bw-32,16);
+}
 c.restore();
 }
 
@@ -15376,6 +15400,7 @@ function addRunCash(amount,cap=500000){
 if(!run||!Number.isFinite(amount)||amount<=0||(run.train&&run.train.over))return;
 const safeAmt=Math.min(cap,Math.round(amount));
 run.cash=Math.min(99999999,run.cash+safeAmt);
+if(!run.vs){if(!run.waveGot||run.waveGot.wave!==run.wave)run.waveGot={wave:run.wave,sum:0};run.waveGot.sum+=safeAmt;}
 if(run.vs){
 const o=run.vs.ctx===1?1:0;
 const chest=vsCharmVal(o,'chest');
@@ -22920,7 +22945,7 @@ const HB_KINDS=[
 {id:'kiku',name:['菊','菊','KIKU'],cost:3000,seats:30,mins:10,fx:['開局多 1 顆珠','最初の波 玉+1','+1 marble to start'],tag:['珠+1','玉+1','+1 marble']},
 {id:'yanagi',name:['柳','柳','YANAGI'],cost:4500,seats:45,mins:15,fx:['開局多開 3 層花瓣','最初の花弁+3枚','+3 petals to start'],tag:['花瓣+3','花弁+3','+3 petals']},
 {id:'senrin',name:['千輪','千輪','SENRIN'],cost:6000,seats:60,mins:20,fx:['開局多 2 個零件','最初の部品+2','+2 parts to start'],tag:['零件+2','部品+2','+2 parts']},
-{id:'kingyo',name:['金魚','金魚','KINGYO'],cost:9000,seats:90,mins:25,fx:['帳單少 5%','請求額 5%引き','Bills −5%'],tag:['帳單−5%','請求額−5%','bills −5%']},
+{id:'kingyo',name:['飛星','飛び星','STARS'],cost:9000,seats:90,mins:25,fx:['帳單少 5%','請求額 5%引き','Bills −5%'],tag:['帳單−5%','請求額−5%','bills −5%']},
 {id:'shaku',name:['尺玉','尺玉','SHAKU'],cost:12000,seats:120,mins:30,fx:['開局送 1 件小物','最初に縁起物ひとつ','1 free relic to start'],tag:['小物+1','縁起物+1','+1 relic']}
 ];
 const HB_TIP=50,HB_DAY=3;
@@ -22934,7 +22959,7 @@ const hbClock=id=>{const s=Math.ceil(hbLeft(id) / 1000);return`${Math.floor(s / 
 const hbSee=id=>{const h=hbSave();if(!h.seen.includes(id))h.seen=h.seen.concat(id).slice(-30);persist();};
 const hbFetch=()=>hbArt||(hbArt=new Promise((ok,no)=>{
 const s=document.createElement('script');
-s.src='./hanabi.js?v=4';s.onload=()=>(window.SHOWA_HANABI?ok(window.SHOWA_HANABI):no(new Error('hanabi')));
+s.src='./hanabi.js?v=5';s.onload=()=>(window.SHOWA_HANABI?ok(window.SHOWA_HANABI):no(new Error('hanabi')));
 s.onerror=()=>{hbArt=null;s.remove();no(new Error('hanabi'));};
 document.head.appendChild(s);
 }));
@@ -24940,7 +24965,7 @@ updatePlayHUD();
 if(!run.vs&&!globalThis.__SHOWA_HEADLESS&&run.dropsLeft<=0&&!run.balls.length){
 run.waveHold=chained||slotIdx===2||(run.patron&&run.patron.done)?1.15:0.85;
 const best=moveLesResult()||payBest();
-if(best){run.bestShow={...best,t:-run.waveHold};run.waveHold+=BEST_SHOW;}
+if(best){run.bestShow={...best,pay:paySum(),t:-run.waveHold};run.waveHold+=BEST_SHOW;}
 }
 else checkWaveAdvance();
 if(run&&!run.inDraft)runKeep();
@@ -27946,7 +27971,7 @@ partQuickUpPeg,soloStarUp,pegTapSelectsPart,openFriends,renderFriends,friendRoom
 get authSession(){return authSession;},
 get save(){return save;},
 
-payBest,spawnLanding,landShown,landNote,
+payBest,paySum,spawnLanding,landShown,landNote,
 startStage,stepPhysics,launchFromPlunger,STAGES,earnStage,earnPool,payLater,closeReward,repeatReward,SECRET_BILL,stageEntryFee,failRefund,stage0FarmReward,replayKind,replayBase,rewardFee,REPLAY_TIP,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
 coachPlaced,starLesson,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,WIND_SHARE,WIND_CAP,
 
