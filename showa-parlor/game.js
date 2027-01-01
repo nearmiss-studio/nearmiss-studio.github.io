@@ -13085,7 +13085,7 @@ const hit=bill>0?CASH_BONUS.filter(b=>run.cash>=bill*b[0]):[];
 return{rate:hit.length?hit[hit.length-1][1]:0,next:bill>0&&CASH_BONUS[hit.length]?{cash:Math.ceil(bill*CASH_BONUS[hit.length][0]),rate:CASH_BONUS[hit.length][1]}:null};
 }
 
-const canCloseEarly=()=>!!(run&&run.mode==='campaign'&&!run.vs&&!run.week&&!run.gameOver&&!run.coachStep&&run.inDraft&&run.wave<run.stage.bills.length&&run.cash>=finalBill());
+const canCloseEarly=()=>!!(run&&run.mode==='campaign'&&!run.vs&&!run.week&&!run.gameOver&&!run.coachStep&&run.inDraft&&!firstStageRun(run.mode)&&run.wave<run.stage.bills.length&&run.cash>=finalBill());
 function closeEarly(){
 if(!canCloseEarly())return false;
 run.inDraft=false;
@@ -14109,6 +14109,11 @@ updateCoachUI();
 }
 
 if(tourSkipBtn)tourSkipBtn.addEventListener('click',()=>closeSpotlightTour(true));
+
+if(tourOverlay)tourOverlay.addEventListener('click',e=>{
+const st=currentTourSteps()[tourStepIdx],el=st&&st.press&&!e.target.closest('button')&&document.querySelector(st.target),b=el&&el.getBoundingClientRect();
+if(b&&e.clientX>=b.left-8&&e.clientX<=b.right+8&&e.clientY>=b.top-8&&e.clientY<=b.bottom+8){if(tourSet)tourSet.onDone=null;closeSpotlightTour(true);if(el.getAttribute('aria-checked')!=='true')el.click();}
+});
 if(tourNextBtn)tourNextBtn.addEventListener('click',()=>{
 const steps=currentTourSteps();
 sfxWoodThud();
@@ -14582,7 +14587,7 @@ const onRegion=()=>activeTab==='stages'&&hubStageView==='region';
 const nextFeeShort=()=>save.gems<newestStageFee();
 const HUB_TOURS=[
 {id:'home',when:onHome,steps:()=>[
-{target:'#parlorPlayBtn',title:L('主線按這裡打','ストーリーはここから','Play the main story here'),body:L('過了這一關，下一關就開放\n入場付金錠，過關會拿獎金','クリアすると次の台が開く\n入場に金塊、クリアで賞金','Clear it to open the next stage\nPay ingots to enter, win a prize')}
+{target:'#parlorPlayBtn',press:1,title:L('主線按這裡打','ストーリーはここから','Play the main story here'),body:L('過了這一關，下一關就開放\n入場付金錠，過關會拿獎金','クリアすると次の台が開く\n入場に金塊、クリアで賞金','Clear it to open the next stage\nPay ingots to enter, win a prize')}
 ]},
 
 {id:'map',when:()=>onHome()&&(save.clearedStages||[]).length>=3,steps:()=>[
@@ -14669,7 +14674,7 @@ return[{target:'#pegShop',face:PATRONS[who].face,who:patronName(who),title:L(...
 }})),
 
 {id:'auto',when:r=>(r.handShots||0)>=2&&!autoHeld(r),steps:()=>[
-{...NAIL(),target:'#autoFireBtn',title:L('「開連發，它會自己一直打。」','「連射を押せば、勝手に打ち続けるよ。」','"Turn on AUTO and it keeps firing."'),body:L('照上一發力道，再按就停\n太快就關掉旁邊的 1.5×','前と同じ強さ。もう一度で停止\n速すぎるなら隣の1.5×を切る','Same power. Tap to stop\nToo fast? Turn off 1.5x')}
+{...NAIL(),target:'#autoFireBtn',press:1,title:L('「開連發，它會自己一直打。」','「連射を押せば、勝手に打ち続けるよ。」','"Turn on AUTO and it keeps firing."'),body:L('照上一發力道，再按就停\n太快就關掉旁邊的 1.5×','前と同じ強さ。もう一度で停止\n速すぎるなら隣の1.5×を切る','Same power. Tap to stop\nToo fast? Turn off 1.5x')}
 ]},
 
 {id:'sect1',draft:true,when:r=>!SECTS[r.sect]&&!tourSeen('sect2')&&(r.offer||[]).some(p=>sectTag(p)),steps:()=>[
@@ -14798,6 +14803,7 @@ return null;
 }
 function coachMaskSync(){
 if(!coachMask)return;
+if(run&&run.coachStep===3&&!run.balls.length&&!coachStarPeg())coachGo(4);
 const st=coachMaskStep();
 coachMask.classList.toggle('hidden',!st);
 gameView.classList.toggle('coach-masking',!!st||!!(run&&run.coachStep));
@@ -16414,7 +16420,7 @@ add('layout','換個擺法，或先去變強','配置を変えるか、先に強
 }else if(featureOn('upgrades')&&!run.week){
 const can=UPGRADES.some(u=>(save.upgrades[u.id]||0)<u.max&&upgradeCost(u,save.upgrades[u.id]||0)<=save.gems);
 add('gear',can?'金錠夠了，去升一級齒輪改造':'變強：商店 → 齒輪改造',can?'金塊が足りる。歯車改造を上げよう':'強化：売店 → 歯車改造',can?'You can afford a gear upgrade':'Get stronger: Shop → Upgrades');
-}else if(run.mode==='campaign'&&run.stage.id>0)add('layout','換個擺法試試，或先打第壹關賺門票','配置を変えて再挑戦、または第壱関で稼ごう','Try another layout or farm Stage 1');
+}else if(run.mode==='campaign'&&run.stage.id>0&&save.gems<stageEntryFee(run.stage))add('layout','換個擺法試試，或先打第壹關賺門票','配置を変えて再挑戦、または第壱関で稼ごう','Try another layout or farm Stage 1');
 else add('layout','換個擺法試試','配置を変えて再挑戦','Try another layout');
 return out;
 }
@@ -26567,7 +26573,7 @@ if(!run||run.vs)return;
 autoLastPwr=pwr;
 run.autoPwr=pwr;run.autoWave=run.wave;run.autoT=0;
 plungerBtn.style.setProperty('--last',`${Math.round(pwr*100)}%`);
-plungerBtn.classList.add('has-last');
+plungerBtn.classList.add('has-last');plungerBtn.classList.remove('pulse-highlight');
 }
 function autoFireSync(){
 const autoFireBtn=document.getElementById('autoFireBtn');
@@ -26580,13 +26586,18 @@ autoFireBtn.setAttribute('aria-checked',on?'true':'false');
 autoFireBtn.setAttribute('aria-label',L('連發','連射','Auto-fire'));
 autoFireBtn.textContent=L('連發','連射','AUTO');
 }
+const autoLearner=()=>run.mode==='campaign'&&run.wave===0&&run.autoPwr===undefined&&(save.clearedStages||[]).length<3;
 function autoFireTick(dt){
 if(!save.settings.autoFire||!run||run.vs||run.gameOver||run.charging||run.dropsLeft<=0||autoHeld(run))return;
 if(soloPaused()||storyOpen||bossIntroOpen||!draftModal.classList.contains('hidden')||document.querySelector('.modal:not(.hidden)'))return;
 const fresh=run.autoWave!==run.wave;
 if(fresh&&(run.wrenchMode||(run.pegs.some(p=>p.type==='empty')&&Object.values(run.inventory).some(n=>n>0)))){
 run.autoT=0;
-if(run.autoHint!==run.wave){run.autoHint=run.wave;addPopup(CHUTE_X / 2,560,L('裝完零件就自動開打','部品を置いたら自動で発射','Place parts, then auto-fire'),'#a82b24');Object.assign(run.popups[run.popups.length-1],{vx:0,life:120});}
+if(run.autoHint!==run.wave){run.autoHint=run.wave;addPopup(CHUTE_X / 2,560,autoLearner()?L('先裝零件','まず部品を置こう','Place parts first'):L('裝完零件就自動開打','部品を置いたら自動で発射','Place parts, then auto-fire'),'#a82b24');Object.assign(run.popups[run.popups.length-1],{vx:0,life:120});}
+return;
+}
+if(fresh&&autoLearner()){
+if(!run.autoAsk){run.autoAsk=true;plungerBtn.classList.add('pulse-highlight');addPopup(CHUTE_X / 2,560,L('第一顆自己打','最初の一球は自分で','You fire the first ball'),'#a82b24');Object.assign(run.popups[run.popups.length-1],{vx:0,life:120});}
 return;
 }
 run.autoT=(run.autoT||0)+dt;
@@ -26700,6 +26711,10 @@ return;
 }
 if(!peg){
 return;
+}
+if(run.coachStep===3&&!run.wrenchMode&&coachStarPeg()){
+if(peg.id!==run.coachTargetId)return;
+run.selectedPeg=peg.type;
 }
 
 if(run.wrenchMode){
@@ -28133,7 +28148,7 @@ get save(){return save;},
 
 payBest,paySum,spawnLanding,landShown,landNote,
 startStage,stepPhysics,launchFromPlunger,STAGES,earnStage,earnPool,payLater,closeReward,repeatReward,SECRET_BILL,stageEntryFee,failRefund,stage0FarmReward,replayKind,replayBase,rewardFee,REPLAY_TIP,ACH_CHAINS,ACH_TOTAL,achState,achClaim,achClaimAll,achReadyN,getDailyQuests,passFree,passTopUp,
-coachPlaced,starLesson,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,WIND_SHARE,WIND_CAP,
+coachPlaced,starLesson,coachMaskSync,canCloseEarly,autoFireTick,HUB_TOURS,RUN_TOURS,tourMigrate,coachStarPeg,coachGo,COACH_LAST,PARTS,PEG_KINDS,toHans,PINWHEEL_WIND,WIND_SHARE,WIND_CAP,
 
 addSteamPins,RELICS,RELIC_UP_DESC,RELIC_NUM,drawRelicDemo,drawPartCard,phraseHtml,draftFace,DRAFT_FACE,openWaveDraft,showBoardRuleBanner,boardRuleBanner,grantRelic,relicLv,relicUnlocked,buildDraftPicks,applyDraftPick,SECTS,SECT_HELP,sectIntro,UPGRADES,UPG_DEMO,UPG_SAY,sectScore,sectLead,SECT_NAME,SECT_SAY,SECT_HOW,sectNum,OMI_STEP,ACH_TAG,ACH_RACKS,sectOn,sectPegs,sectTag,drawSectDemo,draftFace,mulStep,MUL_STEP,POT_SHARE,getDailyConfig,openParlorEvent,openPatron,patronHere,patronLeave,patronLand,patronDeal,patronSay,patronHubLine,HOST_HI,GREET_CHAT,greetPeople,greetTips,greetPick,brokerOpen,kidOpen,kidAsk,kidHeld,kidLoan,kidMarble,kidBorrow,kidDone,kidLacks,patronWaveEnd,patronPitch,patronMust,bowlOpen,bowlEat,bowlHeld,rivalOpen,rivalAccept,rivalBet,rivalBetSt,rivalStage,rivalPay,rivalClose,nailOpen,nailTip,nailFind,rideOpen,patronAct,brokerGoods,brokerBuy,brokerPrice,brokerBox,brokerHeld,openBroker,patronTurn,patronDue,PATRONS,PATRON_IDS,PATRON_NEED,currentWaveBill,eventDom:{title:eventTitle,get:eventGet,cost:eventCost,accept:eventAcceptBtn,decline:eventDeclineBtn,bet:document.getElementById('eventBetBtn')},storyFace,EVENT_ART,SPLIT_SHARE,LINK_D,LINK_MUL,linkDist,LINK_REACH,UPGRADES,UPG_FX,upgradeCost,openWaveDraft,applyDraftPick,CENTER_STREAK,RELIC_V,FEATURES,featureOn,featureMigrate,LESSONS,ARTIFACT_SETS,hasArtifactHalf,CHAPTER_STORY,CHAPTER_TALK,CHAPTER_PLOT,chapterAfterLines,STORY_PROLOGUE,STORY_PAST,STORY_EPILOGUE,pegsLinked,partLink,triggerLinkEcho,LINK_ECHO,linkEchoText,chainLand,checkWaveAdvance,
 AD_TV,adTvReward,adTvLeft,adTvGrant,STAGE_ENTRY_FEES,
