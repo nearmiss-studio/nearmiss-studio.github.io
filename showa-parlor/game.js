@@ -2035,9 +2035,30 @@ tx.onerror=()=>resolve();
 function bgmRetry(){
 clearTimeout(bgmRetryT);bgmRetryT=0;
 if(bgmSourceMode!=='checking'||bgmSynthOnly()||!bgmTouched||!(save.settings.bgm||previewRecordId))return;
-if(shuffling()){switchBgmTo(shuffleNext());updateSignboardVinyl();return;}
+if(shuffling()){shuffleOn();return;}
 activeBgmDeck().load();syncBgmLoop();
 }
+
+function shuffleOn(){
+const d=activeBgmDeck();
+currentBgmId=shuffleNext();bgmSourceMode='checking';bgmIdle=0;
+d.loop=false;d.src=`./bgm_${currentBgmId}.mp3?v=22`;d.load();
+applyBgmDeckVolumes();
+syncBgmLoop();
+updateSignboardVinyl();updateMusicModalStatus();
+}
+
+let bgmIdle=0,bgmAt=-1;
+function bgmWatch(){
+const d=activeBgmDeck();
+if(!bgmTouched||bgmRetryT||bgmCrossfading||bgmSynthOnly()||cgMuted||cgAdActive||!(save.settings.bgm||previewRecordId)||(d.paused&&!d.ended)){bgmIdle=0;return;}
+bgmIdle=d.ended||d.currentTime===bgmAt?bgmIdle+1:0;
+bgmAt=d.currentTime;
+if(bgmIdle<(d.ended?1:d.currentTime?3:10))return;
+bgmIdle=0;
+if(shuffling())shuffleOn();else{if(bgmSourceMode!=='custom')bgmSourceMode='checking';d.load();syncBgmLoop();}
+}
+if(!globalThis.__SHOWA_HEADLESS)setInterval(bgmWatch,3000);
 window.addEventListener('online',()=>{if(bgmRetryT)bgmRetry();});
 function onBgmFileReady(){
 bgmFails=0;clearTimeout(bgmRetryT);bgmRetryT=0;
@@ -2061,8 +2082,8 @@ if(next.getAttribute('src')!==url){next.preload='auto';next.src=url;next.load();
 });
 deck.addEventListener('ended',()=>{
 if(idx!==bgmActiveIdx)return;
-if((save.settings.bgm||previewRecordId)&&!bgmSynthOnly()&&(bgmSourceMode==='file'||bgmSourceMode==='custom')){
-if(shuffling()){switchBgmTo(shuffleNext());updateSignboardVinyl();return;}
+if((save.settings.bgm||previewRecordId)&&!bgmSynthOnly()&&bgmSourceMode!=='synth'){
+if(shuffling()){shuffleOn();return;}
 deck.currentTime=0;
 deck.volume=bgmTargetVol();
 deck.play().catch(()=>{});
@@ -2494,11 +2515,13 @@ syncBgmLoop();
 }
 });
 
-function unlockAudioOnGesture(){
+let deckBlessed=false;
+function unlockAudioOnGesture(e){
 const first=!bgmTouched;
 bgmTouched=true;
 if(!save.settings.bgm&&!previewRecordId)return;
 if(decksLocked)getAudio();
+if(decksLocked&&!deckBlessed&&e&&e.type!=='pointerdown'){deckBlessed=true;const d=bgmDecks[1-bgmActiveIdx];if(d.paused){d.play().catch(()=>{});d.pause();}}
 if(first&&bgmSourceMode==='checking'&&!bgmSynthOnly()){const d=activeBgmDeck();d.preload='auto';d.load();}
 if(!bgmSynthOnly()&&(bgmSourceMode==='file'||bgmSourceMode==='custom'||bgmSourceMode==='checking')){
 if(activeBgmDeck().paused){
@@ -7181,7 +7204,7 @@ const KS_GROUND=[PRINT.U,PRINT.K];
 let bookKind='relic',bookSel=0;
 let codexView='quests';
 let hubStageView='parlor';
-let parlorDisplayCh=null;
+const PREP=['upgrades','marbles'];
 let parlorDemoRaf=null;
 let activeVistaFxRafs=[];
 function stopAllVistaFx(){
@@ -8228,15 +8251,15 @@ const hgb=document.getElementById('hubGuideBtn'),hsb=document.getElementById('hu
 [[hgb,L('玩法說明','遊び方','How to play')],[hsb,L('設定','設定','Settings')]].forEach(([b,t])=>{if(b){b.title=t;b.setAttribute('aria-label',t);}});
 updateSignboardVinyl();
 const tabNames={
-stages:L('關卡','ステージ','Stages'),
+stages:L('店面','店頭','Parlor'),
 marbles:L('彈珠收藏','玉コレクション','Marbles'),
 upgrades:L('齒輪改造','歯車改造','Upgrades'),
-codex:L('手帖懸賞','手帖','Codex'),
-story:L('劇情','物語','Story'),
+codex:L('手帖','手帖','Notes'),
+prep:L('整備','整備','Gear'),
 shop:L('商店','売店','Shop'),
 rank:L('排行','順位','Ranking')
 };
-bTabs.forEach(t=>{const nm=tabNames[t.dataset.tab];if(nm)t.innerHTML=`${uiIcon(t.dataset.tab)}<span>${nm}</span>`;});
+bTabs.forEach(t=>{const nm=tabNames[t.dataset.tab];if(nm)t.innerHTML=`${uiIcon({stages:'home',prep:'gear'}[t.dataset.tab]||t.dataset.tab)}<span>${nm}</span>`;});
 setIcon(backToHubBtn,'home',L('回主頁','ホームへ','Home'));
 setIcon(vsShoutBtn,'shout',L('喊話','声をかける','Shout'));
 vsModalShoutBtn.innerHTML=uiIcon('shout');vsModalShoutBtn.setAttribute('aria-label',L('喊話','声をかける','Shout'));
@@ -8380,10 +8403,56 @@ patronFinale(()=>{if(!run)featureAnnounce();});
 greetTry();
 }
 const frontierOf=()=>STAGES.find(st=>isStageUnlocked(st)&&!(save.clearedStages||[]).includes(st.id))||STAGES[STAGES.length-1];
-function homeCh(){
-if(hubStageView==='parlor'&&parlorDisplayCh!==null&&isChapterUnlocked(parlorDisplayCh))return parlorDisplayCh;
-const st=frontierOf();
-return st?st.ch||0:0;
+function homeCh(){const st=frontierOf();return st?st.ch||0:0;}
+
+const navTab=()=>(activeTab==='story'?'codex':activeTab==='shop'&&PREP.includes(shopView)?'prep':activeTab);
+function navHead(){
+hubView.classList.toggle('nv-in',!onHome());
+paintSign();
+const head=document.getElementById('navHead');
+if(!head)return;
+head.textContent='';
+if(onHome())return;
+if(activeTab==='stages'){
+const b=document.createElement('button');
+b.type='button';b.textContent=L('‹ 店面','‹ 店頭','‹ Parlor');
+b.addEventListener('click',()=>{hubStageView='parlor';sfxWoodThud();renderHub();});
+head.appendChild(b);
+}
+const t=document.createElement('b');
+t.textContent=activeTab==='stages'
+?{region:L('選關','台えらび','Stages'),map:L('地圖','地図','Map'),challenge:L('挑戰','チャレンジ','Challenges'),versus:L('對戰','対戦','Versus')}[hubStageView]
+:{codex:L('手帖','手帖','Notes'),prep:L('整備','整備','Gear'),shop:L('商店','売店','Shop'),rank:L('排行','順位','Ranking')}[navTab()];
+head.appendChild(t);
+}
+
+function codexBar(){
+const go=(view,tab='codex')=>()=>{if(activeTab===tab&&codexView===view)return;activeTab=tab;codexView=view;sfxWoodThud();renderHub();};
+const now=activeTab==='story'?'story':codexView,col=[['keepsake',L('名物','名物','Keepsakes')],['back',L('名畫','名画','Art')],['book',L('圖鑑','図鑑','Book')]],inCol=col.some(x=>x[0]===now);
+const questReady=getDailyQuests().some(q=>(save.dailyStats[q.key]||0)>=q.target&&!save.claimedDailyQuests.includes(q.id))||weekStampReady();
+const bar=document.createElement('div');
+bar.className='sub-filter-bar codex-tabs';
+[
+['quests',L('懸賞','懸賞','Bounties'),now==='quests',questReady],
+['ach',L('成就','実績','Feats'),now==='ach',achReadyN()>0],
+['keepsake',L('收藏','収集','Finds'),inCol],
+['story',L('劇情','物語','Story'),now==='story']
+].forEach(([id,label,act,dot])=>{
+const b=document.createElement('button');
+b.type='button';b.className=`sub-pill ${act?'active':''}${dot?' has-dot':''}`;b.textContent=label;
+b.addEventListener('click',id==='story'?go(codexView,'story'):go(id));
+bar.appendChild(b);
+});
+hubContent.appendChild(bar);
+if(!inCol)return;
+const two=document.createElement('div');
+two.className='nv-sub2 full-span-card';
+col.forEach(([id,label])=>{
+const b=document.createElement('button');
+b.type='button';b.className=id===now?'on':'';b.textContent=label;b.addEventListener('click',go(id));
+two.appendChild(b);
+});
+hubContent.appendChild(two);
 }
 function renderHub(){
 if(window.SHOWA_TITLE&&window.SHOWA_TITLE.skin)window.SHOWA_TITLE.skin();
@@ -8428,7 +8497,6 @@ hubGemsEl.textContent=save.gems;
 updateHubKoban();
 {const pl=document.getElementById('ingotPlus');if(pl)pl.classList.toggle('hidden',!(adTvOn()&&adTvLeft()>0));}
 hubPlayerName.textContent=save.playerName||L('昭和打珠師','昭和打ち師','Player');
-paintSign();
 warmBoard();
 hubEquippedMarble.textContent=T(mObj,'name');
 {const lm=hubEquippedMarble.parentElement;if(lm&&mObj.baseCol)lm.style.setProperty('--mcol',mObj.baseCol);}
@@ -8440,7 +8508,8 @@ marbles:true,
 cosmetics:true,
 upgrades:featureOn('upgrades'),
 codex:clearedCnt>=2,
-story:true,
+story:clearedCnt>=2,
+prep:featureOn('upgrades'),
 shop:featureOn('upgrades'),
 
 rank:featureOn('versus')||featureOn('challenge')
@@ -8461,10 +8530,11 @@ if(activeTab==='shop')markShopSeen(shopView);
 bTabs.forEach(t=>{
 const ok=tabUnlocked[t.dataset.tab]!==false;
 t.classList.toggle('hidden',!ok);
-t.classList.toggle('active',t.dataset.tab===activeTab);
-t.classList.toggle('has-new',(t.dataset.tab==='shop'&&shopHasNew())||(t.dataset.tab==='codex'&&achReadyN()>0));
+t.classList.toggle('active',t.dataset.tab===navTab());
+t.classList.toggle('has-new',(t.dataset.tab==='prep'&&shopHasNew())||(t.dataset.tab==='codex'&&achReadyN()>0));
 });
 if((hubStageView==='challenge'&&!challengeOpen())||(hubStageView==='versus'&&!featureOn('versus')))hubStageView='parlor';
+navHead();
 hubContent.innerHTML='';
 hubContent.classList.toggle('stages-layout',activeTab==='stages');
 hubContent.classList.toggle('parlor-layout',activeTab==='stages'&&hubStageView==='parlor');
@@ -8493,31 +8563,9 @@ playChapterStory(newlyUnlocked[0],()=>openUnlockModal(newlyUnlocked[0]));
 }
 
 
-if(hubStageView==='map'||hubStageView==='challenge'||hubStageView==='versus'){
-const bar=document.createElement('div');
-bar.className='sub-filter-bar back-bar';
-setWood(bar);
-const back=document.createElement('button');
-back.className='sub-pill';
-back.type='button';
-back.textContent=L('‹ 店面','‹ 店頭','‹ Parlor');
-back.addEventListener('click',()=>{hubStageView='parlor';sfxWoodThud();renderHub();});
-const ttl=document.createElement('span');
-ttl.className='region-nav-title';
-ttl.textContent=hubStageView==='map'
-?L('地圖','地図','Map')
-:hubStageView==='challenge'
-?L('挑戰','チャレンジ','Challenges')
-:L('天下一番','天下一番','Versus');
-bar.appendChild(back);
-bar.appendChild(ttl);
-hubContent.appendChild(bar);
-}
-
 if(hubStageView==='parlor'){
 const ci=CHAPTER_I18N[displayCh]||CHAPTER_I18N[0];
 const vi=CHAPTER_VISTA_INFO[displayCh]||CHAPTER_VISTA_INFO[0];
-const gm=REGION_GIMMICKS[displayCh]||REGION_GIMMICKS[0];
 const sr=REGION_SYNERGY_REASON[displayCh]||REGION_SYNERGY_REASON[0];
 const fStages=STAGES.filter(st=>st.ch===displayCh);
 const fCleared=fStages.filter(st=>(save.clearedStages||[]).includes(st.id)).length;
@@ -8534,15 +8582,11 @@ const rm=MARBLES.find(m=>m.id===id);
 return rm?T(rm,'name'):id;
 }).join(' / ');
 const ownedRecoId=null;
-const regArtSt=fStages.find(st=>getStageArtifact(st.id));
-const regArtInfo=regArtSt?getStageArtifact(regArtSt.id):null;
-const regArtOwned=!!(regArtInfo&&(save.artifacts||[]).includes(regArtInfo.piece.id));
-const showPaging=unlockedChapters.length>=2;
 
 const[,ticketNo,ticketName]=stageTitle(chairsNext?CHAIRS_STAGE:displayStage).match(/^(\S+?)(?: · |\. )(.+)$/)||[0,displayStage.id+1,stageTitle(displayStage)];
 
 const hero=document.createElement('div');
-hero.className='parlor-hero-card';
+hero.className=`parlor-hero-card${runSnap()?' nv-resume':''}`;
 
 const claimN=tabUnlocked.codex?questOpenReward()+(weekStampReady()?weekStampReward():0):0;
 const snap=runSnap(),snapRun=snap&&snap.run;
@@ -8550,21 +8594,14 @@ const snapName=!snap?'':snapRun.mode==='endless'?L('無盡千本','無尽千本'
 :stageTitle(STAGES[snap.stage]).split(' · ').pop().replace(/^[IVXL]+\. /,'');
 const held=brokerHeld(),lentM=kidHeld();
 hero.innerHTML=`
-          <div id="parlorVista" class="parlor-vista-wrap${fConquered?' conquered':''}" role="button" tabindex="0" aria-label="${L('地圖','地図','Map')}">
+          <div id="parlorVista" class="parlor-vista-wrap${fConquered?' conquered':''}" role="button" tabindex="0" aria-label="${L('選關','台えらび','Stages')}">
             <img class="parlor-vista-img" src="./vista_ch${displayCh}.webp" style="object-position:${VISTA_FOCUS[displayCh]??50}% 50%" alt="" />
             ${fConquered?`<span class="vista-conquer-seal" aria-hidden="true">${L('制霸','制覇','WON')}</span>`:''}
             <canvas id="parlorVistaFxCv" class="vista-fx-cv" width="390" height="150"></canvas>
             <canvas id="parlorDemoCv" class="parlor-demo-cv" width="390" height="150"></canvas>
             ${patronHubHtml()}
             <div class="parlor-glass-sheen" aria-hidden="true"></div>
-            ${showPaging?`<button id="parlorPrevChBtn" class="parlor-vista-nav prev" type="button" title="上一地區">‹</button><button id="parlorNextChBtn" class="parlor-vista-nav next" type="button" title="下一地區">›</button>`:''}
-            <div class="parlor-vista-overlay">
-              <div class="parlor-vista-bottom" id="parlorVistaBottom">
-                <strong>${L(gm.zh,gm.ja,gm.en)}<i class="vista-more" aria-hidden="true">?</i></strong>
-                <small>${L(gm.descZh,gm.descJa,gm.descEn)}</small>
-              </div>
-            </div>
-            ${fConquered?'':`<span class="vista-pips" role="img" aria-label="${L(`過了 ${fCleared} 關，共 ${fStages.length} 關`,`${fStages.length}台中${fCleared}台クリア`,`${fCleared} of ${fStages.length} cleared`)}">${fStages.map(st=>`<i class="${(save.clearedStages||[]).includes(st.id)?'on':''}"></i>`).join('')}</span>`}
+            <div class="nv-pick">${regionShort(displayCh)}<span>${fStages.map(st=>`<i class="${(save.clearedStages||[]).includes(st.id)?'on':''}"></i>`).join('')}</span><em>${L('選關','台えらび','Stages')} ›</em></div>
           </div>
           <div class="home-shelf${held?' held':''}">
             <div class="shelf-item tappable" role="button" tabindex="0" id="parlorMarbleItem">
@@ -8572,26 +8609,17 @@ hero.innerHTML=`
               <strong>${T(lentM||mObj,'name')}</strong>
               ${lentM?`<em>${L('借的','借り物','Lent')}</em>`:''}
             </div>
-            ${regArtInfo?`<div class="shelf-item tappable" role="button" tabindex="0" id="parlorKsItem">
-              <canvas id="parlorKsCv" width="144" height="144"></canvas>
-              <strong>${T(regArtInfo.piece,'name')}</strong>
-              ${regArtOwned?'':`<em>$${comma(regArtInfo.piece.minScore)}</em>`}
-            </div>`:''}
             ${held?`<button id="parlorHeldItem" class="shelf-item tappable" type="button">
               <canvas id="parlorHeldCv" width="168" height="168"></canvas>
               <strong>${escHtml(T(held,'name'))}</strong>
             </button>`:''}
-            <button id="parlorRegionBtn" class="shelf-item tappable" type="button">
-              ${uiIcon('stages')}
-              <strong>${L('關卡列表','盤一覧','All stages')}</strong>
-            </button>
           </div>
           ${snap?`<button id="parlorResumeBtn" class="home-bounty resume" type="button"><b>${L('打到一半','途中','Paused')}</b><span>${escHtml(snapName)}<small>${L(`第 ${snapRun.wave+1} 波`,`${snapRun.wave+1}波目`,`Wave ${snapRun.wave+1}`)} $${comma(Math.floor(snapRun.cash))}</small></span><em>${L('接著打','続きから','Resume')}</em></button>`:''}
           <div class="home-ticket-wrap">
             <button id="parlorPlayBtn" class="home-ticket${canAffordNext?'':' low-gems'}" type="button">
               ${canAffordNext?`<i class="ticket-no">${ticketNo}</i>`:''}
               <span class="ticket-main"><strong>${canAffordNext?ticketName:earn?earnName(earn):L(`打第壹關 +${stage0FarmReward(true)}`,`第壱関 +${stage0FarmReward(true)}`,`Stage 1 +${stage0FarmReward(true)}`)}</strong>${canAffordNext?'':`<small>${L(`離下一關還差 ${fFee-save.gems}`,`次の台まであと ${fFee-save.gems}`,`${fFee-save.gems} short for next`)}</small>`}</span>
-              <span class="ticket-stub"><b>${chairsNext?L('入座','着席','SIT'):canAffordNext&&displayStage.boss?L('首領戰','ボス戦','BOSS'):L('開始','開始','START')}</b><small>${canAffordNext&&fFee>0?`<i class="pu ingot"></i>${fFee}`:L('免費','無料','Free')}</small></span>
+              <span class="ticket-stub"><b>${chairsNext?L('入座','着席','SIT'):L('開始','開始','START')}</b><small>${canAffordNext&&fFee>0?`<i class="pu ingot"></i>${fFee}`:L('免費','無料','Free')}</small></span>
             </button>
           </div>
           ${claimN&&!snap?`<button id="parlorFarmBtn" class="home-bounty" type="button"><b>${L('懸賞','懸賞','Bounty')}</b><span><i class="pu ingot"></i>+${claimN}</span><em>${L('領取','受取','Claim')}</em></button>`:''}
@@ -8607,17 +8635,20 @@ const pMarbleItem=hero.querySelector('#parlorMarbleItem');
 pMarbleItem.addEventListener('click',()=>{
 sfxWoodThud();
 if(lentM){openMarbleCard(lentM,[{label:L('還他','返す','Give back'),onClick:()=>{if(kidHeld())kidDone();renderHub();}}]);return;}
-openMarbleCard(mObj,featureOn('marbles')?[{label:L('換彈珠','玉を替える','Change'),onClick:()=>{activeTab='shop';shopView='marbles';renderHub();}}]:[]);
+if(featureOn('marbles')){activeTab='shop';shopView='marbles';renderHub();}else openMarbleCard(mObj,[]);
 });
 if(held){
 drawRelicIcon(hero.querySelector('#parlorHeldCv').getContext('2d'),held.id,84,84,70);
 hero.querySelector('#parlorHeldItem').addEventListener('click',()=>{sfxWoodThud();openHeldCard(held);});
 }
-const pKsCv=hero.querySelector('#parlorKsCv');
-if(pKsCv&&regArtInfo){
-const kc=pKsCv.getContext('2d');
-kc.scale(3,3);
-drawKeepsakeIcon(kc,regArtInfo.piece.id,24,24,20,regArtOwned);
+const kit=stageKitBtn();
+if(kit){
+const c=document.createElement('button');
+c.type='button';c.className='shelf-item tappable nv-charms';
+c.innerHTML=`<span class="nv-pair"></span><strong>${L('御守','お守り','Charms')}</strong>`;
+kit.querySelectorAll('canvas').forEach(x=>c.querySelector('.nv-pair').appendChild(x));
+c.addEventListener('click',()=>{sfxWoodThud();openStageKit();});
+hero.querySelector('.home-shelf').appendChild(c);
 }
 
 requestAnimationFrame(()=>{
@@ -8628,23 +8659,6 @@ startParlorDemo(demoCv,displayCh,mObj);
 startRegionVistaFx(fxCv,displayCh,`./vista_ch${displayCh}.webp`,true);
 startVistaLive(hero.querySelector('.parlor-vista-img'),fxCv,displayCh);
 });
-if(showPaging){
-const curIdx=unlockedChapters.indexOf(displayCh);
-hero.querySelector('#parlorPrevChBtn').addEventListener('click',()=>{
-const nextIdx=(curIdx-1+unlockedChapters.length)%unlockedChapters.length;
-parlorDisplayCh=unlockedChapters[nextIdx];
-sfxWoodThud();
-syncContextBgm();
-renderHub();
-});
-hero.querySelector('#parlorNextChBtn').addEventListener('click',()=>{
-const nextIdx=(curIdx+1)%unlockedChapters.length;
-parlorDisplayCh=unlockedChapters[nextIdx];
-sfxWoodThud();
-syncContextBgm();
-renderHub();
-});
-}
 const swapBtn=hero.querySelector('#parlorQuickSwapBtn');
 if(swapBtn&&ownedRecoId){
 swapBtn.addEventListener('click',()=>{
@@ -8658,26 +8672,15 @@ hero.querySelector('#parlorPlayBtn').addEventListener('click',()=>{
 if(chairsNext){sfxWoodThud();startChairs();return;}
 enterStage(canAffordNext?displayStage.id:earn?earn.id:0,'campaign');
 });
-hero.querySelector('#parlorRegionBtn').addEventListener('click',()=>{
-activeChapter=displayCh;
-hubStageView='region';
-sfxWoodThud();
-renderHub();
-});
 const resumeBtn=hero.querySelector('#parlorResumeBtn');
 if(resumeBtn)resumeBtn.addEventListener('click',()=>{norenWipe(()=>resumeRun());});
 const farmBtn=hero.querySelector('#parlorFarmBtn');
 if(farmBtn)farmBtn.addEventListener('click',()=>{activeTab='codex';codexView='quests';sfxWoodThud();renderHub();});
 
 const vista=hero.querySelector('#parlorVista');
-const openMap=()=>{if(hb.win){hbOpen(hb.win.s);return;}hubStageView='map';sfxWoodThud();renderHub();};
-vista.addEventListener('click',e=>{if(!e.target.closest('.parlor-vista-nav, #parlorVistaBottom'))openMap();});
+const openMap=()=>{if(hb.win){hbOpen(hb.win.s);return;}activeChapter=displayCh;hubStageView='region';sfxWoodThud();renderHub();};
+vista.addEventListener('click',e=>{if(!e.target.closest('.hub-guests, .guest-say, .greet-say'))openMap();});
 vista.addEventListener('keydown',e=>{if(e.target===vista&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openMap();}});
-
-const vBottom=hero.querySelector('#parlorVistaBottom');
-vBottom.addEventListener('click',()=>vBottom.classList.toggle('expanded'));
-const ksItem=hero.querySelector('#parlorKsItem');
-if(ksItem)ksItem.addEventListener('click',()=>{sfxWoodThud();openKeepsakeCard(regArtInfo,tabUnlocked.codex);});
 hubContent.appendChild(hero);
 
 
@@ -8697,7 +8700,7 @@ const card=(go,on,name,sub,cls)=>
 `<small>${escHtml(on?sub:lockLabel(go))}</small></span></button>`;
 const lad=save.ladder;
 modes.innerHTML=
-card('versus',vOn,L('天下一番','天下一番','Versus'),lad&&lad.games>0?`${ladderTierName(lad.rating)} ${lad.rating}${L(' 分','',' pts')}`:L('一台定勝負','一台で決着','Win the board'),' versus')+
+card('versus',vOn,L('對戰','対戦','Versus'),lad&&lad.games>0?`${ladderTierName(lad.rating)} ${lad.rating}${L(' 分','',' pts')}`:L('一台定勝負','一台で決着','Win the board'),' versus')+
 card('challenge',cOn,L('挑戰','チャレンジ','Challenges'),featureOn('train')&&!trainPaid()?L(`末班車 +${TRAIN_PAY}`,`終電 +${TRAIN_PAY}`,`Last Train +${TRAIN_PAY}`):featureOn('dark')&&!lampPaid()?L(`停電夜 +${LAMP_PAY}`,`停電の夜 +${LAMP_PAY}`,`Blackout +${LAMP_PAY}`):featureOn('challenge')?`${L('本週：','','')}${T(getWeekConfig().rule,'name')}`:L('每天一張新台','毎日ちがう台','New board daily'),'');
 modes.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{hubStageView=b.dataset.go;sfxWoodThud();renderHub();}));
 modes.querySelectorAll('[data-lock]').forEach(b=>b.addEventListener('click',()=>{sfxWoodThud();openFeaturePreview(b.dataset.lock==='challenge'?'daily':b.dataset.lock);}));
@@ -8770,8 +8773,8 @@ setWood(bar);
 
 const mapBtn=document.createElement('button');
 mapBtn.className='sub-pill';
-setIcon(mapBtn,'home',L('店面','店頭','Parlor'));
-mapBtn.addEventListener('click',()=>{hubStageView='parlor';parlorDisplayCh=activeChapter;sfxWoodThud();renderHub();});
+mapBtn.textContent=L('地圖','地図','Map');
+mapBtn.addEventListener('click',()=>{hubStageView='map';sfxWoodThud();renderHub();});
 
 const prevBtn=document.createElement('button');
 prevBtn.className='sub-pill';
@@ -8961,13 +8964,13 @@ if(activeTab==='shop'){
 const sBar=document.createElement('div');
 sBar.className='sub-filter-bar codex-tabs shop-sub-bar';
 [
-{id:'upgrades',label:hbOpenTo()?L('改造','改造','Gears'):L('齒輪改造','歯車改造','Upgrades')},
-{id:'marbles',label:hbOpenTo()?L('彈珠','玉','Marbles'):L('彈珠收藏','玉','Marbles')},
-{id:'cosmetics',label:hbOpenTo()?L('外觀','装飾','Looks'):L('對戰外觀','対戦装飾','Looks')},
+{id:'upgrades',label:L('改造','改造','Upgrades')},
+{id:'marbles',label:L('彈珠','玉','Marbles')},
+{id:'cosmetics',label:L('外觀','装飾','Looks')},
 ...(hbOpenTo()?[{id:'hanabi',label:L('花火','花火','Hanabi'),dot:hbLeft()>0}]:[]),
 {id:'store',label:L('兌換','両替',walletOn()?'Koban':'Ingots')},
 {id:'rake',label:L('熊手','熊手','Rake'),dot:kumadeLate()}
-].forEach(o=>{
+].filter(o=>PREP.includes(o.id)===PREP.includes(shopView)).forEach(o=>{
 
 const locked=!['store','rake','hanabi'].includes(o.id)&&!tabUnlocked[o.id];
 const b=document.createElement('button');
@@ -8980,12 +8983,19 @@ if(shopView!==o.id){shopView=o.id;sfxWoodThud();renderHub();}
 });
 sBar.appendChild(b);
 });
+if(PREP.includes(shopView)&&stageKitBtn()){
+const b=document.createElement('button');
+b.className='sub-pill';b.innerHTML=`<span>${L('御守','お守り','Charms')}</span>`;
+b.addEventListener('click',()=>{sfxWoodThud();openStageKit();});
+sBar.appendChild(b);
+}
 hubContent.appendChild(sBar);
 maybeShowRateCard();
 }
 if(activeTab==='stages'){
 
 }else if(activeTab==='story'){
+codexBar();
 renderStoryTab();
 }else if(activeTab==='rank'){
 renderRankTab();
@@ -9006,24 +9016,7 @@ hubContent.appendChild(buildMarbleBox());
 }else if(viewTab==='upgrades'){
 hubContent.appendChild(buildGearWall());
 }else if(activeTab==='codex'){
-const cBar=document.createElement('div');
-cBar.className='sub-filter-bar codex-tabs';
-
-const questReady=getDailyQuests().some(q=>(save.dailyStats[q.key]||0)>=q.target&&!save.claimedDailyQuests.includes(q.id))||weekStampReady();
-[
-{id:'quests',label:L('懸賞','懸賞','Bounties'),dot:questReady},
-{id:'ach',label:L('成就','実績','Feats'),dot:achReadyN()>0},
-{id:'keepsake',label:L('名物','名物','Keepsakes')},
-{id:'back',label:L('名畫','名画','Art')},
-{id:'book',label:L('圖鑑','図鑑','Book')}
-].forEach(opt=>{
-const b=document.createElement('button');
-b.className=`sub-pill ${codexView===opt.id?'active':''}${opt.dot?' has-dot':''}`;
-b.textContent=opt.label;
-b.addEventListener('click',()=>{if(codexView!==opt.id){codexView=opt.id;sfxWoodThud();renderHub();}});
-cBar.appendChild(b);
-});
-hubContent.appendChild(cBar);
+codexBar();
 const woodHead=(title,side,cls)=>{
 const d=document.createElement('div');
 d.className=`codex-head full-span-card ${cls||''}`;
@@ -12044,7 +12037,7 @@ const plate=sec.querySelector('.gwall-plate'),board=sec.querySelector('.gwall-bo
 if(!ups.some(u=>u.id===upgSel))upgSel=(ups.find(u=>lvOf(u)<u.max&&save.gems>=upgradeCost(u,lvOf(u)))||ups.find(u=>lvOf(u)<u.max)||ups[0]).id;
 const cells={};
 const still=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cols=window.matchMedia&&window.matchMedia(`(max-height: ${save.settings.lang==='en'?720:640}px)`).matches?6:4;
+const cols=4;
 const isOdd=i=>(i%cols+Math.floor(i / cols))%2===1;
 
 const spin=(teeth,ms)=>{
@@ -12555,10 +12548,9 @@ bTabs.forEach(t=>t.addEventListener('click',()=>{
 activeTab=t.dataset.tab;
 if(activeTab==='stages'){
 hubStageView='parlor';
-parlorDisplayCh=null;
 }
 if(activeTab==='codex')codexView='quests';
-if(activeTab==='shop')shopView=defaultShopView();
+if(activeTab==='prep'){activeTab='shop';shopView=defaultShopView();}else if(activeTab==='shop')shopView='cosmetics';
 if(activeTab==='rank')rankState.stale=true;
 renderHub();
 }));
@@ -13940,7 +13932,6 @@ if(unlockGoBtn){
 unlockGoBtn.addEventListener('click',()=>{
 closeUnlockModal();
 activeChapter=unlockTargetChapter;
-parlorDisplayCh=unlockTargetChapter;
 hubStageView='parlor';
 activeTab='stages';
 sfxWoodThud();
@@ -14592,10 +14583,10 @@ const HUB_TOURS=[
 ]},
 
 {id:'map',when:()=>onHome()&&(save.clearedStages||[]).length>=3,steps:()=>[
-{target:'#parlorVista',title:L('三關一區，一路打到帝都','3台で1地域、帝都を目指そう','Three stages a region, all the way to Teito'),body:L('共十區三十關\n點風景，看日本地圖','全10地域・30台\n景色を押すと日本地図','10 regions, 30 stages\nTap the view for the map')}
+{target:'#parlorVista',title:L('三關一區，一路打到帝都','3台で1地域、帝都を目指そう','Three stages a region, all the way to Teito'),body:L('共十區三十關\n點風景，就能選關','全10地域・30台\n景色を押すと台をえらべる','10 regions, 30 stages\nTap the view to pick one')}
 ]},
 {id:'replay',when:()=>onHome()&&nextFeeShort(),steps:()=>[
-{target:'#parlorRegionBtn',title:L('想重打，來這裡選關','もう一度打つなら、ここから','Replay any stage from here'),body:L('金錠不夠時，會有一關免費入場','金塊が足りない時、入場無料の台がある','Out of ingots? One stage is free to enter')}
+{target:'.nv-pick',title:L('想重打，來這裡選關','もう一度打つなら、ここから','Replay any stage from here'),body:L('金錠不夠時，會有一關免費入場','金塊が足りない時、入場無料の台がある','Out of ingots? One stage is free to enter')}
 ]},
 {id:'codex',when:()=>onHome()&&(save.clearedStages||[]).length>=2,steps:()=>[
 {target:'.b-tab[data-tab="codex"]',title:L('手帖開放了','手帖が開いた','Your notebook is open'),body:L('每天三張懸賞，做到就領金錠','毎日3枚の懸賞、達成で金塊','Three bounties a day, paid in ingots')}
@@ -14625,7 +14616,7 @@ const HUB_TOURS=[
 ]},
 {id:'quests',when:()=>activeTab==='codex'&&codexView==='quests',steps:()=>[
 {target:'.bounty-board',title:L('今日懸賞，做到就領','今日の懸賞、達成で受け取る','Today\'s bounties'),body:L('明天換三張新的','明日、新しい3枚に替わる','Three new ones tomorrow')},
-{target:'.sub-filter-bar',title:L('成就、名物、圖鑑也在這','実績・名物・図鑑もここ','Feats, keepsakes and the index'),body:L('有紅點，就是有東西可以領','赤い点は、受け取れる合図','A red dot means a reward is waiting')}
+{target:'.sub-filter-bar',title:L('成就、收藏、劇情也在這','実績・収集・物語もここ','Feats, finds and the story'),body:L('有紅點，就是有東西可以領','赤い点は、受け取れる合図','A red dot means a reward is waiting')}
 ]},
 {id:'keepsake',when:()=>activeTab==='codex'&&codexView==='keepsake',steps:()=>[
 {target:'#keepsakeShowcaseBanner',title:L('下一件要拿的名物','次に狙う名物','Your next keepsake'),body:L('那一關賺到這個數字再過關，就帶回家','その台でこの額を稼いでクリアすると獲得','Clear that stage with this much cash')},
@@ -16427,7 +16418,7 @@ if(stuckShops().length){
 add('layout','換個擺法，或先去變強','配置を変えるか、先に強化しよう','Try another layout, or power up first');
 }else if(featureOn('upgrades')&&!run.week){
 const can=UPGRADES.some(u=>(save.upgrades[u.id]||0)<u.max&&upgradeCost(u,save.upgrades[u.id]||0)<=save.gems);
-add('gear',can?'金錠夠了，去升一級齒輪改造':'變強：商店 → 齒輪改造',can?'金塊が足りる。歯車改造を上げよう':'強化：売店 → 歯車改造',can?'You can afford a gear upgrade':'Get stronger: Shop → Upgrades');
+add('gear',can?'金錠夠了，去升一級齒輪改造':'變強：整備 → 改造',can?'金塊が足りる。歯車改造を上げよう':'強化：整備 → 改造',can?'You can afford a gear upgrade':'Get stronger: Gear → Upgrades');
 }else if(run.mode==='campaign'&&run.stage.id>0&&save.gems<stageEntryFee(run.stage))add('layout','換個擺法試試，或先打第壹關賺門票','配置を変えて再挑戦、または第壱関で稼ごう','Try another layout or farm Stage 1');
 else add('layout','換個擺法試試','配置を変えて再挑戦','Try another layout');
 return out;
@@ -22399,7 +22390,7 @@ catCv.style.cssText=`width:${w}px;height:${h}px;left:${x}px;top:${y}px;clip-path
 catTag.style.left=`${x+(b[0]+b[2]) / 2*k}px`;catTag.style.top=`${win.top-base.top+9}px`;
 }
 
-const g=catTag.getBoundingClientRect(),busy=()=>[...vista.querySelectorAll('[data-guest], .parlor-vista-nav, .vista-conquer-seal, .parlor-vista-bottom')].some(e=>{const q=e.getBoundingClientRect();return q.width&&q.left<g.right&&q.right>g.left&&q.top<g.bottom&&q.bottom>g.top;});
+const g=catTag.getBoundingClientRect(),busy=()=>[...vista.querySelectorAll('[data-guest], .vista-conquer-seal, .nv-pick')].some(e=>{const q=e.getBoundingClientRect();return q.width&&q.left<g.right&&q.right>g.left&&q.top<g.bottom&&q.bottom>g.top;});
 catTag.style.visibility=featureOn('marbles')&&!vista.closest('.hanabi, .greeting')&&(catSec()<catShow||(!save.cat.seen&&!busy()))?'visible':'hidden';
 catPaint(catCv,id,catTapAt,catTaps,catRoam(win,base,seat));
 }
@@ -27078,20 +27069,32 @@ const st=el.style,page=`${min}|${document.documentElement.dataset.lang}|${el.id=
 const last=fitDone.get(el),seen=el.id==='hubContent'&&fitSeen.get(page);
 if(last&&last.page===page){if(last.sign===fitSign(el))return;}
 else if(seen){
-[st.zoom,st.width,st.maxWidth,st.marginLeft,st.marginRight]=seen.css;
+[st.zoom,st.width,st.maxWidth,st.marginLeft,st.marginRight]=seen.css;st.setProperty('--fit',seen.fit);
 el.classList.toggle('overfull',seen.full);
 if(seen.sign===fitSign(el)){fitDone.set(el,seen);return;}
 }
 fitRun(el,tray,min);
-const now={page,sign:fitSign(el),css:[st.zoom,st.width,st.maxWidth,st.marginLeft,st.marginRight],full:el.classList.contains('overfull')};
+const now={page,sign:fitSign(el),css:[st.zoom,st.width,st.maxWidth,st.marginLeft,st.marginRight],fit:st.getPropertyValue('--fit'),full:el.classList.contains('overfull')};
 fitDone.set(el,now);
 if(el.id==='hubContent')fitSeen.set(page,now);
 }
 function fitRun(el,tray,min){
 const st=el.style,over=()=>el.scrollHeight>el.clientHeight+1;
+st.removeProperty('--fit');
 if(st.zoom||st.maxWidth)st.zoom=st.width=st.maxWidth=st.marginLeft=st.marginRight='';
 el.classList.remove('overfull');
 if(!el.clientHeight||!over())return;
+const bars='.codex-tabs, .nv-sub2';
+if(el.id==='hubContent'&&el.querySelector(bars)){
+const used=el.scrollHeight-[...el.children].reduce((h,c)=>h+(c.matches(bars)?0:c.getBoundingClientRect().height),0);
+for(let i=0,z=1;i<6&&over();i++){
+z=z*(el.clientHeight-used) / (el.scrollHeight-used)-0.002;
+if(!(z>=min))break;
+st.setProperty('--fit',z.toFixed(4));
+}
+if(over()){st.removeProperty('--fit');if(tray)el.classList.add('overfull');}
+return;
+}
 const full=el.offsetWidth,key=`${min}|${fitSign(el)}`,old=fitMemo.get(key);
 const lockW=()=>{st.width='100%';st.maxWidth=`${full}px`;st.marginLeft=st.marginRight='auto';};
 if(old){
@@ -27979,7 +27982,6 @@ const leaveBoard=()=>{
 vsPullTipOff();
 cgGameplayStop();
 hubStageView=(run&&run.mode!=='campaign'&&!(run.vs&&run.vs.guest))?'challenge':'parlor';
-if(hubStageView==='parlor')parlorDisplayCh=null;
 closeBossIntro(false);
 runKeep();
 run=null;
@@ -28073,7 +28075,6 @@ logFlush();
 runWithMidgameAd(()=>{
 norenWipe(()=>{
 hubStageView=(run&&run.mode!=='campaign')?'challenge':'parlor';
-if(hubStageView==='parlor')parlorDisplayCh=null;
 run=null;
 if(go)featureGo(go);else renderHub();
 });
